@@ -1,0 +1,3 @@
+- [x] Enable `isCoreLibraryDesugaringEnabled` in `android/app/build.gradle.kts`
+- [x] Add `coreLibraryDesugaring` dependency in `android/app/build.gradle.kts`
+- [/] Verify build by running `./gradlew :app:assembleDebug` (Encountered environment issue)
