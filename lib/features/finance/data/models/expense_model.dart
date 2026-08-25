@@ -14,9 +14,9 @@ class ExpenseModel extends Expense {
 
   factory ExpenseModel.fromJson(Map<String, dynamic> json) {
     return ExpenseModel(
-      id: json['id'] as int,
-      assignmentId: json['assignment_id'] as int,
-      expenseTypeId: json['expense_type_id'] as int,
+      id: int.parse(json['id'].toString()),
+      assignmentId: int.parse(json['assignment_id'].toString()),
+      expenseTypeId: int.parse(json['expense_type_id'].toString()),
       amount: double.parse(json['amount'].toString()),
       createdAt: json['created_at'] as String,
       description: json['description'] as String?,

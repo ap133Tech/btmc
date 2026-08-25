@@ -4,8 +4,10 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/domain/pagination_meta.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/assignment.dart';
+import '../../domain/usecases/assignment_params.dart';
 import '../../domain/usecases/get_assignments.dart';
 
 part 'duty_event.dart';
@@ -24,12 +26,13 @@ class DutyBloc extends Bloc<DutyEvent, DutyState> {
     Emitter<DutyState> emit,
   ) async {
     emit(state.copyWith(status: DutyStatusView.loading));
-    final result = await _getAssignments(const NoParams());
+    final result = await _getAssignments(event.params);
     result.when(
-      (assignments) => emit(
+      (paginated) => emit(
         state.copyWith(
           status: DutyStatusView.loaded,
-          assignments: assignments,
+          assignments: paginated.assignments,
+          meta: paginated.meta,
         ),
       ),
       (failure) => emit(

@@ -4,6 +4,7 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/domain/denomination.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../domain/entities/expense_type.dart';
 import '../../domain/usecases/get_expense_types.dart';
@@ -16,7 +17,7 @@ part 'finance_state.dart';
 @injectable
 class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
   FinanceBloc(this._getExpenseTypes, this._submitExpense, this._submitCash)
-      : super(const FinanceState()) {
+    : super(const FinanceState()) {
     on<ExpenseTypesRequested>(_onExpenseTypesRequested);
     on<ExpenseSubmitted>(_onExpenseSubmitted);
     on<CashSubmitted>(_onCashSubmitted);
@@ -53,6 +54,7 @@ class FinanceBloc extends Bloc<FinanceEvent, FinanceState> {
         expenseTypeId: event.expenseTypeId,
         amount: event.amount,
         description: event.description,
+        receiptPath: event.receiptPath,
       ),
     );
     result.when(

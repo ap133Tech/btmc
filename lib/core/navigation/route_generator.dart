@@ -1,10 +1,13 @@
 // lib/core/navigation/route_generator.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_verification_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/duty/domain/entities/assignment.dart';
+import '../../features/duty/presentation/screens/all_assignments_screen.dart';
+import '../../features/duty/presentation/screens/duty_details_screen.dart';
 import '../../features/finance/presentation/screens/submit_cash_screen.dart';
 import '../../features/finance/presentation/screens/submit_expense_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
@@ -38,9 +41,16 @@ class RouteGenerator {
         return _page(const NotificationsScreen(), settings);
       case AppRoutes.submitExpense:
         return _page(
-          SubmitExpenseScreen(assignmentId: settings.arguments as int?),
+          SubmitExpenseScreen(assignment: settings.arguments as Assignment?),
           settings,
         );
+      case AppRoutes.dutyDetails:
+        return _page(
+          DutyDetailsScreen(assignment: settings.arguments as Assignment),
+          settings,
+        );
+      case AppRoutes.allAssignments:
+        return _page(const AllAssignmentsScreen(), settings);
       case AppRoutes.submitCash:
         return _page(
           SubmitCashScreen(assignmentId: settings.arguments as int?),
@@ -49,7 +59,10 @@ class RouteGenerator {
       case AppRoutes.dailyCashReports:
         return _page(const DailyCashReportsScreen(), settings);
       case AppRoutes.ticketIssuances:
-        return _page(const TicketIssuancesScreen(), settings);
+        return _page(
+          TicketIssuancesScreen(assignmentId: settings.arguments as int?),
+          settings,
+        );
       default:
         return _page(
           Scaffold(
@@ -60,7 +73,10 @@ class RouteGenerator {
     }
   }
 
-  static MaterialPageRoute<dynamic> _page(Widget child, RouteSettings settings) {
+  static MaterialPageRoute<dynamic> _page(
+    Widget child,
+    RouteSettings settings,
+  ) {
     return MaterialPageRoute<dynamic>(
       builder: (_) => child,
       settings: settings,

@@ -1,15 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/primary_button.dart';
 import '../bloc/auth_bloc.dart';
-
-/// Brand palette derived from the app's deep-slate seed colour.
-const _kBrandDark = Color(0xFF0F172A);
-const _kBrandMid = Color(0xFF1E293B);
-const _kAccent = Color(0xFF38BDF8);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -52,19 +49,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_kBrandDark, _kBrandMid],
-          ),
-        ),
+        decoration: const BoxDecoration(gradient: AppColors.brandGradient),
         child: SafeArea(
           child: BlocConsumer<AuthBloc, AuthState>(
             listener: (context, state) {
               if (state.status == AuthStatus.otpSent) {
-                getIt<AppNavigator>()
-                    .goToOtpVerify(_mobileController.text.trim());
+                getIt<AppNavigator>().goToOtpVerify(
+                  _mobileController.text.trim(),
+                );
               } else if (state.status == AuthStatus.failure) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -81,8 +73,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: ConstrainedBox(
-                      constraints:
-                          BoxConstraints(minHeight: constraints.maxHeight),
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
                       child: IntrinsicHeight(
                         child: Column(
                           children: [
@@ -124,15 +117,11 @@ class _Brand extends StatelessWidget {
           height: 88,
           width: 88,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [_kAccent, Color(0xFF0EA5E9)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: AppColors.accentGradient,
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: _kAccent.withValues(alpha: 0.35),
+                color: AppColors.accent.withValues(alpha: 0.35),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -182,14 +171,17 @@ class _LoginCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
+            color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.2),
             blurRadius: 30,
             offset: const Offset(0, 12),
           ),
@@ -198,18 +190,23 @@ class _LoginCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Welcome back',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: _kBrandDark,
+              color: isDark ? Colors.white : AppColors.brandDark,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Enter your mobile number to receive an OTP',
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            style: TextStyle(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.7)
+                  : Colors.grey.shade600,
+              fontSize: 13,
+            ),
           ),
           const SizedBox(height: 24),
           TextField(
@@ -219,18 +216,30 @@ class _LoginCard extends StatelessWidget {
             enabled: !isLoading,
             onSubmitted: (_) => isValid ? onSubmit() : null,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: const TextStyle(fontSize: 16, letterSpacing: 1),
+            style: TextStyle(
+              fontSize: 16,
+              letterSpacing: 1,
+              color: isDark ? Colors.white : AppColors.brandDark,
+            ),
             decoration: InputDecoration(
               counterText: '',
               labelText: 'Mobile Number',
               hintText: '9876543210',
               filled: true,
-              fillColor: const Color(0xFFF1F5F9),
-              prefixIcon: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
+              fillColor: isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : const Color(0xFFF1F5F9),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   '🇮🇳  +91',
-                  style: TextStyle(fontSize: 15, height: 2.6),
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 2.6,
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.7)
+                        : Colors.black87,
+                  ),
                 ),
               ),
               prefixIconConstraints: const BoxConstraints(minWidth: 0),
@@ -240,80 +249,22 @@ class _LoginCard extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: _kAccent, width: 1.5),
+                borderSide: const BorderSide(
+                  color: AppColors.accent,
+                  width: 1.5,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 20),
-          _GradientButton(
+          PrimaryButton(
+            label: 'Send OTP',
+            icon: Icons.arrow_forward_rounded,
             enabled: isValid && !isLoading,
             isLoading: isLoading,
             onPressed: onSubmit,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _GradientButton extends StatelessWidget {
-  const _GradientButton({
-    required this.enabled,
-    required this.isLoading,
-    required this.onPressed,
-  });
-
-  final bool enabled;
-  final bool isLoading;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: enabled || isLoading ? 1 : 0.5,
-      duration: const Duration(milliseconds: 200),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: enabled ? onPressed : null,
-          child: Ink(
-            height: 54,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_kAccent, Color(0xFF0EA5E9)],
-              ),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Center(
-              child: isLoading
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Send OTP',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded,
-                            color: Colors.white, size: 20),
-                      ],
-                    ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -327,7 +278,11 @@ class _Footer extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.lock_outline, size: 14, color: Colors.white.withValues(alpha: 0.6)),
+        Icon(
+          Icons.lock_outline,
+          size: 14,
+          color: Colors.white.withValues(alpha: 0.6),
+        ),
         const SizedBox(width: 6),
         Text(
           'Only registered Drivers & Conductors can log in',

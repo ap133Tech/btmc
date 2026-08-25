@@ -21,7 +21,8 @@ class ApplyLeave extends UseCase<LeaveRequest, ApplyLeaveParams> {
         endDate: params.endDate,
         reason: params.reason,
         isEmergency: params.isEmergency,
-        documentPath: params.documentPath,
+        description: params.description,
+        documentPaths: params.documentPaths,
       );
 }
 
@@ -31,16 +32,18 @@ class ApplyLeaveParams extends Equatable {
     required this.endDate,
     required this.reason,
     required this.isEmergency,
-    this.documentPath,
+    this.description,
+    this.documentPaths = const [],
   });
 
   final String startDate;
   final String endDate;
   final String reason;
   final bool isEmergency;
-  final String? documentPath;
+  final String? description;
+  final List<String> documentPaths;
 
   @override
   List<Object?> get props =>
-      [startDate, endDate, reason, isEmergency, documentPath];
+      [startDate, endDate, reason, isEmergency, description, documentPaths];
 }

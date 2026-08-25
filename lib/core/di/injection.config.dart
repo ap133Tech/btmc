@@ -23,6 +23,7 @@ import '../../features/auth/data/repositories/auth_repository_impl.dart'
     as _i153;
 import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
 import '../../features/auth/domain/usecases/check_auth_status.dart' as _i643;
+import '../../features/auth/domain/usecases/get_cached_role.dart' as _i124;
 import '../../features/auth/domain/usecases/logout.dart' as _i597;
 import '../../features/auth/domain/usecases/request_otp.dart' as _i474;
 import '../../features/auth/domain/usecases/verify_otp.dart' as _i975;
@@ -71,6 +72,10 @@ import '../../features/notifications/domain/repositories/notifications_repositor
     as _i563;
 import '../../features/notifications/domain/usecases/get_notifications.dart'
     as _i163;
+import '../../features/notifications/domain/usecases/get_unread_count.dart'
+    as _i249;
+import '../../features/notifications/domain/usecases/mark_all_notifications_read.dart'
+    as _i852;
 import '../../features/notifications/domain/usecases/mark_notification_read.dart'
     as _i29;
 import '../../features/notifications/presentation/bloc/notifications_bloc.dart'
@@ -109,6 +114,7 @@ import '../network/network_module.dart' as _i200;
 import '../storage/prefs_storage.dart' as _i223;
 import '../storage/secure_storage.dart' as _i619;
 import '../storage/storage_module.dart' as _i699;
+import '../theme/theme_cubit.dart' as _i611;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -168,6 +174,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i107.AuthRemoteDataSource>(
       () => _i107.AuthRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i611.ThemeCubit>(
+      () => _i611.ThemeCubit(gh<_i223.PrefsStorage>()),
+    );
     gh.factory<_i673.ReportsRemoteDataSource>(
       () => _i673.ReportsRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
@@ -212,6 +221,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i163.GetNotifications>(
       () => _i163.GetNotifications(gh<_i563.NotificationsRepository>()),
     );
+    gh.factory<_i249.GetUnreadCount>(
+      () => _i249.GetUnreadCount(gh<_i563.NotificationsRepository>()),
+    );
+    gh.factory<_i852.MarkAllNotificationsRead>(
+      () => _i852.MarkAllNotificationsRead(gh<_i563.NotificationsRepository>()),
+    );
     gh.factory<_i29.MarkNotificationRead>(
       () => _i29.MarkNotificationRead(gh<_i563.NotificationsRepository>()),
     );
@@ -242,6 +257,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i643.CheckAuthStatus>(
       () => _i643.CheckAuthStatus(gh<_i787.AuthRepository>()),
     );
+    gh.factory<_i124.GetCachedRole>(
+      () => _i124.GetCachedRole(gh<_i787.AuthRepository>()),
+    );
     gh.factory<_i597.Logout>(() => _i597.Logout(gh<_i787.AuthRepository>()));
     gh.factory<_i474.RequestOtp>(
       () => _i474.RequestOtp(gh<_i787.AuthRepository>()),
@@ -261,6 +279,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i415.LeavesBloc>(
       () => _i415.LeavesBloc(gh<_i516.GetLeaves>(), gh<_i586.ApplyLeave>()),
     );
+    gh.factory<_i1041.NotificationsBloc>(
+      () => _i1041.NotificationsBloc(
+        gh<_i163.GetNotifications>(),
+        gh<_i29.MarkNotificationRead>(),
+        gh<_i249.GetUnreadCount>(),
+        gh<_i852.MarkAllNotificationsRead>(),
+      ),
+    );
     gh.factory<_i187.DutyBloc>(
       () => _i187.DutyBloc(gh<_i1041.GetAssignments>()),
     );
@@ -270,25 +296,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i883.RemoveDeviceToken>(
       () => _i883.RemoveDeviceToken(gh<_i985.DeviceRepository>()),
     );
-    gh.factory<_i554.ReportsBloc>(
-      () => _i554.ReportsBloc(gh<_i657.GetDailyCashReports>()),
-    );
-    gh.factory<_i755.TicketsBloc>(
-      () => _i755.TicketsBloc(gh<_i553.GetTicketIssuances>()),
-    );
-    gh.factory<_i1041.NotificationsBloc>(
-      () => _i1041.NotificationsBloc(
-        gh<_i163.GetNotifications>(),
-        gh<_i29.MarkNotificationRead>(),
-      ),
-    );
-    gh.factory<_i872.FinanceBloc>(
-      () => _i872.FinanceBloc(
-        gh<_i475.GetExpenseTypes>(),
-        gh<_i612.SubmitExpense>(),
-        gh<_i187.SubmitCash>(),
-      ),
-    );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(
         gh<_i474.RequestOtp>(),
@@ -296,6 +303,20 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i597.Logout>(),
         gh<_i643.CheckAuthStatus>(),
         gh<_i883.RemoveDeviceToken>(),
+        gh<_i124.GetCachedRole>(),
+      ),
+    );
+    gh.factory<_i554.ReportsBloc>(
+      () => _i554.ReportsBloc(gh<_i657.GetDailyCashReports>()),
+    );
+    gh.factory<_i755.TicketsBloc>(
+      () => _i755.TicketsBloc(gh<_i553.GetTicketIssuances>()),
+    );
+    gh.factory<_i872.FinanceBloc>(
+      () => _i872.FinanceBloc(
+        gh<_i475.GetExpenseTypes>(),
+        gh<_i612.SubmitExpense>(),
+        gh<_i187.SubmitCash>(),
       ),
     );
     return this;

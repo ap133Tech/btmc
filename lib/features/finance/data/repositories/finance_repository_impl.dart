@@ -3,6 +3,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:multiple_result/multiple_result.dart';
 
+import '../../../../core/domain/denomination.dart';
 import '../../../../core/error/failure_mapper.dart';
 import '../../../../core/typedefs/result.dart';
 import '../../domain/entities/cash_collection.dart';
@@ -32,13 +33,15 @@ class FinanceRepositoryImpl implements FinanceRepository {
     required int expenseTypeId,
     required double amount,
     String? description,
+    String? receiptPath,
   }) async {
     try {
       final expense = await _remote.submitExpense({
         'assignment_id': assignmentId,
         'expense_type_id': expenseTypeId,
         'amount': amount,
-        'description': ?description,
+        'description': description,
+        'receipt_path': receiptPath,
       });
       return Success(expense);
     } catch (e) {
@@ -50,13 +53,14 @@ class FinanceRepositoryImpl implements FinanceRepository {
   ResultFuture<CashCollection> submitCash({
     required int assignmentId,
     required double amount,
-    Map<String, int>? denominations,
+    List<Denomination>? denominations,
   }) async {
     try {
       final cash = await _remote.submitCash({
         'assignment_id': assignmentId,
         'amount': amount,
-        'denominations': ?denominations,
+        // v1.2.0: array of {denomination, count} objects.
+        'denominations': denominations?.map((d) => d.toJson()).toList(),
       });
       return Success(cash);
     } catch (e) {

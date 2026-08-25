@@ -7,11 +7,10 @@ import 'package:injectable/injectable.dart';
 
 import '../config/app_config.dart';
 
-/// Adds the Nginx HTTP Basic Auth credentials (Layer 1) to every request.
-///
-/// The contract requires Basic Auth on ALL requests while Sanctum's bearer
-/// token owns the standard `Authorization` header, so Basic Auth is sent via
-/// `Proxy-Authorization` to avoid a conflict.
+/// Sets HTTP Basic Auth in the `Authorization` header. Per the updated
+/// contract, Basic is only required on the OTP endpoints (which have no token);
+/// the [AuthInterceptor] overwrites this with the Sanctum `Bearer` token on
+/// authenticated routes, so those stay Bearer-only.
 @injectable
 class BasicAuthInterceptor extends Interceptor {
   @override
@@ -19,10 +18,19 @@ class BasicAuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) {
-    final creds = base64Encode(
-      utf8.encode('${AppConfig.basicAuthUser}:${AppConfig.basicAuthPassword}'),
-    );
-    options.headers['Proxy-Authorization'] = 'Basic $creds';
+    if (AppConfig.basicAuthEnabled) {
+      final creds = base64Encode(
+        utf8.encode(
+          '${AppConfig.basicAuthUser}:${AppConfig.basicAuthPassword}',
+        ),
+      );
+
+      // Per the (updated) contract, Basic Auth is only needed on the OTP
+      // endpoints, which carry no token. So we set Basic here and the
+      // AuthInterceptor overwrites it with `Bearer <token>` on authenticated
+      // requests — leaving authenticated routes as Bearer-only.
+      options.headers['Authorization'] = 'Basic $creds';
+    }
     handler.next(options);
   }
 }

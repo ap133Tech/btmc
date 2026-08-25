@@ -11,6 +11,7 @@ class Profile extends Equatable {
     required this.roleId,
     required this.role,
     this.email,
+    this.profilePhotoUrl,
   });
 
   final int id;
@@ -20,6 +21,10 @@ class Profile extends Equatable {
   final String role;
   final String? email;
 
+  /// Full public URL to the profile photo (v1.2.0), or null if none.
+  final String? profilePhotoUrl;
+
   @override
-  List<Object?> get props => [id, name, mobileNumber, roleId, role, email];
+  List<Object?> get props =>
+      [id, name, mobileNumber, roleId, role, email, profilePhotoUrl];
 }

@@ -22,6 +22,8 @@ class AuthInterceptor extends Interceptor {
   ) async {
     final token = await _storage.readToken();
     if (token != null) {
+      // Authenticated request: the Sanctum token takes the Authorization
+      // header (replacing the Basic credentials set by BasicAuthInterceptor).
       options.headers['Authorization'] = 'Bearer $token';
     }
     handler.next(options);
@@ -32,11 +34,15 @@ class AuthInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    final status = err.response?.statusCode;
-    if (status == 401 || status == 403) {
-      // Session died server-side: wipe local creds and let the router react.
+    // Only a 401 means the session/token is invalid → force logout.
+    // A 403 means the token IS valid but the user's role isn't allowed for
+    // that resource; that must NOT log the user out.
+    if (err.response?.statusCode == 401) {
+      final hadToken = await _storage.readToken() != null;
       await _storage.clear();
-      _authEventBus.emitUnauthorized();
+      if (hadToken) {
+        _authEventBus.emitUnauthorized();
+      }
     }
     handler.next(err);
   }

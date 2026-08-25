@@ -21,4 +21,7 @@ abstract class AuthRepository {
 
   /// Whether a valid session token is currently stored.
   ResultFuture<bool> isAuthenticated();
+
+  /// The cached role name ("Driver" / "Conductor"), or null.
+  ResultFuture<String?> cachedRole();
 }

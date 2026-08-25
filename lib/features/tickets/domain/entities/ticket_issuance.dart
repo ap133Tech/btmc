@@ -8,19 +8,24 @@ import 'ticket_book.dart';
 class TicketIssuance extends Equatable {
   const TicketIssuance({
     required this.id,
-    required this.conductorId,
-    required this.assignmentId,
-    required this.issuedAt,
+    this.conductorId,
+    this.assignmentId,
+    this.issuedAt,
     required this.ticketBook,
   });
 
   final int id;
-  final int conductorId;
-  final int assignmentId;
-  final String issuedAt;
+  final int? conductorId;
+  final int? assignmentId;
+  final String? issuedAt;
   final TicketBook ticketBook;
 
   @override
-  List<Object?> get props =>
-      [id, conductorId, assignmentId, issuedAt, ticketBook];
+  List<Object?> get props => [
+    id,
+    conductorId,
+    assignmentId,
+    issuedAt,
+    ticketBook,
+  ];
 }

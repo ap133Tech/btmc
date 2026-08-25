@@ -12,12 +12,16 @@ class User extends Equatable {
     required this.roleId,
     required this.role,
     this.email,
+    this.empId,
   });
 
   final int id;
   final String name;
   final String mobileNumber;
   final int roleId;
+
+  /// Employee ID from the backend (v1.2.0).
+  final String? empId;
 
   /// Role name, e.g. "Driver" or "Conductor".
   final String role;
@@ -27,5 +31,13 @@ class User extends Equatable {
   bool get isConductor => role.toLowerCase() == 'conductor';
 
   @override
-  List<Object?> get props => [id, name, mobileNumber, roleId, role, email];
+  List<Object?> get props => [
+    id,
+    name,
+    mobileNumber,
+    roleId,
+    role,
+    email,
+    empId,
+  ];
 }

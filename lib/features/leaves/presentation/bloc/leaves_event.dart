@@ -21,16 +21,28 @@ class LeaveApplied extends LeavesEvent {
     required this.endDate,
     required this.reason,
     required this.isEmergency,
-    this.documentPath,
+    this.description,
+    this.documentPaths = const [],
   });
 
   final String startDate;
   final String endDate;
   final String reason;
   final bool isEmergency;
-  final String? documentPath;
+  final String? description;
+  final List<String> documentPaths;
 
   @override
-  List<Object?> get props =>
-      [startDate, endDate, reason, isEmergency, documentPath];
+  List<Object?> get props => [
+    startDate,
+    endDate,
+    reason,
+    isEmergency,
+    description,
+    documentPaths,
+  ];
+}
+
+class LeavesStatusReset extends LeavesEvent {
+  const LeavesStatusReset();
 }

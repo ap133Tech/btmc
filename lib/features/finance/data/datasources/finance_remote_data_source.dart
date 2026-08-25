@@ -38,7 +38,21 @@ class FinanceRemoteDataSourceImpl implements FinanceRemoteDataSource {
   @override
   Future<ExpenseModel> submitExpense(Map<String, dynamic> body) async {
     try {
-      final response = await _dio.post('/finance/expense', data: body);
+      dynamic payload = body;
+
+      // If a receipt path is provided, use FormData for multipart upload.
+      final receiptPath = body.remove('receipt_path') as String?;
+      if (receiptPath != null) {
+        payload = FormData.fromMap({
+          ...body,
+          'receipt': await MultipartFile.fromFile(
+            receiptPath,
+            filename: receiptPath.split('/').last,
+          ),
+        });
+      }
+
+      final response = await _dio.post('/finance/expense', data: payload);
       return ExpenseModel.fromJson(
         extractObject(response.data, keys: const ['expense']),
       );

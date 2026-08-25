@@ -20,15 +20,23 @@ class ExpenseSubmitted extends FinanceEvent {
     required this.expenseTypeId,
     required this.amount,
     this.description,
+    this.receiptPath,
   });
 
   final int assignmentId;
   final int expenseTypeId;
   final double amount;
   final String? description;
+  final String? receiptPath;
 
   @override
-  List<Object?> get props => [assignmentId, expenseTypeId, amount, description];
+  List<Object?> get props => [
+    assignmentId,
+    expenseTypeId,
+    amount,
+    description,
+    receiptPath,
+  ];
 }
 
 class CashSubmitted extends FinanceEvent {
@@ -40,7 +48,7 @@ class CashSubmitted extends FinanceEvent {
 
   final int assignmentId;
   final double amount;
-  final Map<String, int>? denominations;
+  final List<Denomination>? denominations;
 
   @override
   List<Object?> get props => [assignmentId, amount, denominations];

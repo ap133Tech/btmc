@@ -11,6 +11,7 @@ class UserModel extends User {
     required super.roleId,
     required super.role,
     super.email,
+    super.empId,
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
@@ -18,19 +19,22 @@ class UserModel extends User {
     return UserModel(
       id: json['id'] as int,
       name: json['name'] as String,
-      mobileNumber: json['mobile_number'] as String,
+      mobileNumber: (json['mobile_number'] ?? '') as String,
       roleId: json['role_id'] as int,
       role: role is Map ? role['name'] as String : (role as String? ?? ''),
       email: json['email'] as String?,
+      empId: json['emp_id'] as String?,
     );
   }
 
+  @override
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'mobile_number': mobileNumber,
-        'role_id': roleId,
-        'role': role,
-        'email': email,
-      };
+    'id': id,
+    'name': name,
+    'mobile_number': mobileNumber,
+    'role_id': roleId,
+    'role': role,
+    'email': email,
+    'emp_id': empId,
+  };
 }

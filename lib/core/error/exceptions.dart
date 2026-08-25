@@ -32,6 +32,16 @@ class UnauthorizedException implements Exception {
   String toString() => 'UnauthorizedException: $message';
 }
 
+/// HTTP 403 — authenticated, but the user's role is not allowed for this action.
+class ForbiddenException implements Exception {
+  ForbiddenException([this.message = 'Access denied for your role']);
+
+  final String message;
+
+  @override
+  String toString() => 'ForbiddenException: $message';
+}
+
 class CacheException implements Exception {
   CacheException([this.message = 'Cache error']);
 
@@ -39,4 +49,17 @@ class CacheException implements Exception {
 
   @override
   String toString() => 'CacheException: $message';
+}
+
+/// HTTP 422 — Form validation failed on the server.
+class ValidationException implements Exception {
+  ValidationException(this.message, {this.errors = const {}});
+
+  final String message;
+
+  /// Field-specific error messages (e.g. {'mobile_number': ['Invalid format']}).
+  final Map<String, dynamic> errors;
+
+  @override
+  String toString() => 'ValidationException: $message';
 }

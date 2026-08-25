@@ -9,10 +9,17 @@ import 'failures.dart';
 Failure mapExceptionToFailure(Object error) {
   return switch (error) {
     UnauthorizedException(:final message) => UnauthorizedFailure(message),
+    ForbiddenException(:final message) => ForbiddenFailure(message),
     NetworkException(:final message) => NetworkFailure(message),
-    ServerException(:final message, :final statusCode) =>
-      ServerFailure(message, statusCode: statusCode),
+    ServerException(:final message, :final statusCode) => ServerFailure(
+      message,
+      statusCode: statusCode,
+    ),
     CacheException(:final message) => CacheFailure(message),
+    ValidationException(:final message, :final errors) => ValidationFailure(
+      message,
+      errors: errors,
+    ),
     _ => const UnknownFailure(),
   };
 }

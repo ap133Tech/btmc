@@ -1,14 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'core/di/injection.dart';
 import 'core/navigation/app_navigator.dart';
 import 'core/navigation/app_routes.dart';
 import 'core/navigation/route_generator.dart';
 import 'core/network/auth_event_bus.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 
 Future<void> main() async {
@@ -28,34 +29,27 @@ class BtmsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final appNavigator = getIt<AppNavigator>();
 
-    return BlocProvider<AuthBloc>(
-      create: (_) => getIt<AuthBloc>(),
-      child: MaterialApp(
-        title: 'BTMS Mobile App',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: appNavigator.navigatorKey,
-        onGenerateRoute: RouteGenerator.onGenerateRoute,
-        initialRoute: AppRoutes.splash,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF0F172A), // Deep Slate
-            brightness: Brightness.light,
-          ),
-          textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
-        ),
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF0F172A),
-            brightness: Brightness.dark,
-          ),
-          textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
-        ),
-        themeMode: ThemeMode.system,
-        // AuthGate wraps every route so auth transitions drive navigation
-        // globally, regardless of which screen is on top.
-        builder: (context, child) => AuthGate(child: child!),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(create: (_) => getIt<AuthBloc>()),
+        BlocProvider<ThemeCubit>(create: (_) => getIt<ThemeCubit>()),
+      ],
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            title: 'BTMS Mobile App',
+            debugShowCheckedModeBanner: false,
+            navigatorKey: appNavigator.navigatorKey,
+            onGenerateRoute: RouteGenerator.onGenerateRoute,
+            initialRoute: AppRoutes.splash,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            // AuthGate wraps every route so auth transitions drive navigation
+            // globally, regardless of which screen is on top.
+            builder: (context, child) => AuthGate(child: child!),
+          );
+        },
       ),
     );
   }

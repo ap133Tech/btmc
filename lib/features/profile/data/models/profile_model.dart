@@ -10,6 +10,7 @@ class ProfileModel extends Profile {
     required super.roleId,
     required super.role,
     super.email,
+    super.profilePhotoUrl,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
@@ -21,6 +22,7 @@ class ProfileModel extends Profile {
       roleId: json['role_id'] as int,
       role: role is Map ? role['name'] as String : (role as String? ?? ''),
       email: json['email'] as String?,
+      profilePhotoUrl: json['profile_photo_url'] as String?,
     );
   }
 }

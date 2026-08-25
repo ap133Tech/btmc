@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/navigation/app_navigator.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/brand_header.dart';
+import '../../../../shared/widgets/state_views.dart';
 import '../../domain/entities/daily_cash_report.dart';
 import '../bloc/reports_bloc.dart';
 
@@ -23,34 +27,51 @@ class _ReportsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Cash Reports')),
-      body: BlocConsumer<ReportsBloc, ReportsState>(
-        listenWhen: (p, c) =>
-            c.status == ReportsStatus.failure && c.errorMessage != null,
-        listener: (context, state) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.errorMessage ?? 'Something went wrong')),
-          );
-        },
-        builder: (context, state) {
-          if (state.isLoading && state.reports.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state.reports.isEmpty) {
-            return const Center(child: Text('No cash reports yet'));
-          }
-          return RefreshIndicator(
-            onRefresh: () async =>
-                context.read<ReportsBloc>().add(const ReportsRequested()),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(12),
-              itemCount: state.reports.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) =>
-                  _ReportCard(report: state.reports[index]),
+      body: Column(
+        children: [
+          BrandHeader(
+            title: 'Daily Cash Reports',
+            subtitle: 'Collection & deposit summary',
+            showBack: true,
+            onBack: () => getIt<AppNavigator>().pop(),
+          ),
+          Expanded(
+            child: BlocConsumer<ReportsBloc, ReportsState>(
+              listenWhen: (p, c) =>
+                  c.status == ReportsStatus.failure && c.errorMessage != null,
+              listener: (context, state) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.errorMessage ?? 'Something went wrong'),
+                  ),
+                );
+              },
+              builder: (context, state) {
+                if (state.isLoading && state.reports.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (state.reports.isEmpty) {
+                  return const EmptyStateView(
+                    icon: Icons.summarize_outlined,
+                    message: 'No cash reports yet',
+                    description: 'Submitted cash reports will appear here.',
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async =>
+                      context.read<ReportsBloc>().add(const ReportsRequested()),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: state.reports.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) =>
+                        _ReportCard(report: state.reports[index]),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -63,6 +84,7 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -73,20 +95,116 @@ class _ReportCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Assignment #${report.assignmentId}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  report.assignmentId != null
+                      ? 'Assignment #${report.assignmentId}'
+                      : 'Daily Report',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                Text(report.createdAt.split('T').first),
+                Text(
+                  (report.reportDate ?? report.createdAt)
+                      .split('T')
+                      .first
+                      .split(' ')
+                      .first,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
               ],
             ),
-            const Divider(),
-            _AmountRow(label: 'Collection', value: report.totalCollection),
-            _AmountRow(label: 'Expense', value: report.totalExpense),
+            const Divider(height: 24),
+            if (report.busesOperated != null) ...[
+              _AmountRow(
+                label: 'Buses Operated',
+                value: report.busesOperated!.toDouble(),
+                isCurrency: false,
+              ),
+              const SizedBox(height: 6),
+            ],
             _AmountRow(
-              label: 'Net Deposited',
-              value: report.netCashDeposited,
+              label: 'Gross Collection',
+              value: report.totalCollection,
+            ),
+            const SizedBox(height: 6),
+            _AmountRow(label: 'Total Expenses', value: report.totalExpense),
+            if (report.srtTax != null) ...[
+              const SizedBox(height: 6),
+              _AmountRow(label: 'SRT Tax', value: report.srtTax!),
+            ],
+            const Divider(height: 24),
+            _AmountRow(
+              label: 'Net Balance',
+              value: report.netCash,
               highlight: true,
             ),
+            if (report.denominations.isNotEmpty) ...[
+              const Divider(height: 32),
+              Text(
+                'Denomination Breakdown',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: report.denominations.map((d) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.3,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '₹${d.denomination}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text('x ${d.count}', style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+            if (report.denominationMismatch) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: AppColors.warning,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Denomination mismatch',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppColors.warning,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -99,27 +217,34 @@ class _AmountRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.highlight = false,
+    this.isCurrency = true,
   });
 
   final String label;
   final double value;
   final bool highlight;
+  final bool isCurrency;
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyLarge?.copyWith(
       fontWeight: highlight ? FontWeight.bold : FontWeight.normal,
-      color: highlight ? Colors.green.shade700 : null,
+      color: highlight
+          ? AppColors.success
+          : theme.colorScheme.onSurface.withValues(alpha: 0.8),
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: style),
-          Text('₹ ${value.toStringAsFixed(2)}', style: style),
-        ],
-      ),
+
+    final displayValue = isCurrency
+        ? '₹ ${value.toStringAsFixed(2)}'
+        : value.toInt().toString();
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: style),
+        Text(displayValue, style: style),
+      ],
     );
   }
 }

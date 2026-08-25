@@ -8,6 +8,7 @@ import '../../../../core/usecase/usecase.dart';
 import '../../../device/domain/usecases/remove_device_token.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/usecases/check_auth_status.dart';
+import '../../domain/usecases/get_cached_role.dart';
 import '../../domain/usecases/logout.dart';
 import '../../domain/usecases/request_otp.dart';
 import '../../domain/usecases/verify_otp.dart';
@@ -24,6 +25,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     this._logout,
     this._checkAuthStatus,
     this._removeDeviceToken,
+    this._getCachedRole,
   ) : super(const AuthState()) {
     on<AuthStatusChecked>(_onStatusChecked);
     on<AuthOtpRequested>(_onOtpRequested);
@@ -36,21 +38,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final Logout _logout;
   final CheckAuthStatus _checkAuthStatus;
   final RemoveDeviceToken _removeDeviceToken;
+  final GetCachedRole _getCachedRole;
 
   Future<void> _onStatusChecked(
     AuthStatusChecked event,
     Emitter<AuthState> emit,
   ) async {
     final result = await _checkAuthStatus(const NoParams());
-    result.when(
-      (isAuthenticated) => emit(
-        state.copyWith(
-          status: isAuthenticated
-              ? AuthStatus.authenticated
-              : AuthStatus.unauthenticated,
-        ),
-      ),
-      (_) => emit(state.copyWith(status: AuthStatus.unauthenticated)),
+    await result.when(
+      (isAuthenticated) async {
+        if (!isAuthenticated) {
+          emit(state.copyWith(status: AuthStatus.unauthenticated));
+          return;
+        }
+        // Restore the cached role so role-based UI works on cold start.
+        final roleResult = await _getCachedRole(const NoParams());
+        final role = roleResult.tryGetSuccess();
+        emit(state.copyWith(status: AuthStatus.authenticated, role: role));
+      },
+      (_) async => emit(state.copyWith(status: AuthStatus.unauthenticated)),
     );
   }
 
@@ -83,7 +89,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.when(
       (user) => emit(
-        state.copyWith(status: AuthStatus.authenticated, user: user),
+        state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+          role: user.role,
+        ),
       ),
       (failure) => emit(
         state.copyWith(

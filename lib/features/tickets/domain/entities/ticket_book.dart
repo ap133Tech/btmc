@@ -6,13 +6,13 @@ import 'package:equatable/equatable.dart';
 class TicketBook extends Equatable {
   const TicketBook({
     required this.id,
-    required this.bookNumber,
+    this.bookNumber,
     required this.startSerial,
     required this.endSerial,
   });
 
   final int id;
-  final String bookNumber;
+  final String? bookNumber;
   final int startSerial;
   final int endSerial;
 

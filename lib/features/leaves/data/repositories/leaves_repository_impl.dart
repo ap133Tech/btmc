@@ -30,16 +30,18 @@ class LeavesRepositoryImpl implements LeavesRepository {
     required String endDate,
     required String reason,
     required bool isEmergency,
-    String? documentPath,
+    String? description,
+    List<String> documentPaths = const [],
   }) async {
     try {
-      final leave = await _remote.applyLeave({
-        'start_date': startDate,
-        'end_date': endDate,
-        'reason': reason,
-        'is_emergency': isEmergency,
-        'document_path': ?documentPath,
-      });
+      final leave = await _remote.applyLeave(
+        startDate: startDate,
+        endDate: endDate,
+        reason: reason,
+        isEmergency: isEmergency,
+        description: description,
+        documentPaths: documentPaths,
+      );
       return Success(leave);
     } catch (e) {
       return Error(mapExceptionToFailure(e));

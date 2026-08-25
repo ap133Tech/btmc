@@ -20,7 +20,7 @@ class AssignmentModel extends Assignment {
     final conductor = json['conductor'];
     return AssignmentModel(
       id: json['id'] as int,
-      date: json['date'] as String,
+      date: (json['assignment_date'] ?? json['date'] ?? '') as String,
       status: DutyStatus.fromApi(json['status'] as String?),
       bus: BusModel.fromJson(json['bus'] as Map<String, dynamic>),
       route: BusRouteModel.fromJson(json['route'] as Map<String, dynamic>),

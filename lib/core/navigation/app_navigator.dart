@@ -1,6 +1,6 @@
 // lib/core/navigation/app_navigator.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:injectable/injectable.dart';
 
 import 'app_routes.dart';

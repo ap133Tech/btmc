@@ -13,6 +13,7 @@ abstract class LeavesRepository {
     required String endDate,
     required String reason,
     required bool isEmergency,
-    String? documentPath,
+    String? description,
+    List<String> documentPaths,
   });
 }

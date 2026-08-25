@@ -21,3 +21,11 @@ class NotificationRead extends NotificationsEvent {
   @override
   List<Object?> get props => [id];
 }
+
+class NotificationsUnreadCountRequested extends NotificationsEvent {
+  const NotificationsUnreadCountRequested();
+}
+
+class NotificationsMarkAllRead extends NotificationsEvent {
+  const NotificationsMarkAllRead();
+}

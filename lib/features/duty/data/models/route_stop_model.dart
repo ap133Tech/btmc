@@ -13,9 +13,9 @@ class RouteStopModel extends RouteStop {
   factory RouteStopModel.fromJson(Map<String, dynamic> json) {
     return RouteStopModel(
       id: json['id'] as int?,
-      sequenceOrder: json['sequence_order'] as int,
-      stopName: json['stop_name'] as String,
-      distanceFromStart: json['distance_from_start'] as int,
+      sequenceOrder: (json['stop_order'] ?? json['sequence_order'] ?? 0) as int,
+      stopName: (json['stop_name'] ?? 'Unknown') as String,
+      distanceFromStart: (json['distance_from_start'] ?? 0) as int,
     );
   }
 }

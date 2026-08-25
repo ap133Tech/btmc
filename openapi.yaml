@@ -1,13 +1,15 @@
 openapi: 3.0.3
 info:
-  title: 'Prem Bus Service API Documentation'
+  title: 'Transport Management System API Documentation'
   description: ''
   version: 1.0.0
 servers:
-  - url: 'http://localhost'
+  - url: 'http://localhost:8081'
 tags:
   - name: Endpoints
     description: ''
+  - name: Notifications
+    description: "\nAPIs for managing driver/conductor mobile push notification inbox and unread badge counters."
 components:
   securitySchemes:
     default:
@@ -18,10 +20,75 @@ security:
   -
     default: []
 paths:
+  /api/health:
+    get:
+      summary: ''
+      operationId: getApiHealth
+      description: ''
+      parameters: []
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  status: healthy
+                  timestamp: '2026-08-21T12:50:56+00:00'
+                  app_environment: local
+                  php_version: 8.5.6
+                  laravel_version: 13.19.0
+                  checks:
+                    database:
+                      status: up
+                    redis:
+                      status: up
+                    storage:
+                      status: up
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    example: '2026-08-21T12:50:56+00:00'
+                  app_environment:
+                    type: string
+                    example: local
+                  php_version:
+                    type: string
+                    example: 8.5.6
+                  laravel_version:
+                    type: string
+                    example: 13.19.0
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: up
+                      redis:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: up
+                      storage:
+                        type: object
+                        properties:
+                          status:
+                            type: string
+                            example: up
+      tags:
+        - Endpoints
   /api/auth/request-otp:
     post:
-      summary: ''
-      operationId: postApiAuthRequestOtp
+      summary: 'Request Login OTP'
+      operationId: requestLoginOTP
       description: ''
       parameters: []
       responses: {}
@@ -36,14 +103,14 @@ paths:
               properties:
                 mobile_number:
                   type: string
-                  description: 'Must be 10 digits.'
-                  example: '8225697751'
+                  description: 'The 10-digit mobile number of the crew member.'
+                  example: '9876543210'
               required:
                 - mobile_number
   /api/auth/verify-otp:
     post:
-      summary: ''
-      operationId: postApiAuthVerifyOtp
+      summary: 'Verify Login OTP'
+      operationId: verifyLoginOTP
       description: ''
       parameters: []
       responses: {}
@@ -58,12 +125,12 @@ paths:
               properties:
                 mobile_number:
                   type: string
-                  description: 'Must be 10 digits.'
-                  example: '8225697751'
+                  description: 'The 10-digit mobile number of the crew member.'
+                  example: '9876543210'
                 otp:
                   type: string
-                  description: 'Must be 6 digits.'
-                  example: '569775'
+                  description: 'The 6-digit OTP received via SMS (default is 123456 for dev).'
+                  example: '123456'
               required:
                 - mobile_number
                 - otp
@@ -138,10 +205,80 @@ paths:
         - Endpoints
   /api/assignments:
     get:
-      summary: ''
-      operationId: getApiAssignments
-      description: ''
-      parameters: []
+      summary: 'List Assignments'
+      operationId: listAssignments
+      description: "Fetch assigned trips and route schedules for the authenticated crew member.\nDefault behavior (no params) returns all assignments."
+      parameters:
+        -
+          in: query
+          name: scope
+          description: 'Scope filter: `all` (default), `past`, or `upcoming`.'
+          example: all
+          required: false
+          schema:
+            type: string
+            description: 'Scope filter: `all` (default), `past`, or `upcoming`.'
+            example: all
+        -
+          in: query
+          name: date
+          description: 'Specific date filter (YYYY-MM-DD). Overrides scope.'
+          example: '2026-08-21'
+          required: false
+          schema:
+            type: string
+            description: 'Specific date filter (YYYY-MM-DD). Overrides scope.'
+            example: '2026-08-21'
+        -
+          in: query
+          name: start_date
+          description: 'Range start (YYYY-MM-DD). Requires end_date. Overrides scope.'
+          example: null
+          required: false
+          schema:
+            type: string
+            description: 'Range start (YYYY-MM-DD). Requires end_date. Overrides scope.'
+            example: null
+        -
+          in: query
+          name: end_date
+          description: 'Range end (YYYY-MM-DD). Requires start_date. Overrides scope.'
+          example: null
+          required: false
+          schema:
+            type: string
+            description: 'Range end (YYYY-MM-DD). Requires start_date. Overrides scope.'
+            example: null
+        -
+          in: query
+          name: status
+          description: 'Filter by status: `scheduled`, `in_progress`, `completed`, `cancelled`.'
+          example: null
+          required: false
+          schema:
+            type: string
+            description: 'Filter by status: `scheduled`, `in_progress`, `completed`, `cancelled`.'
+            example: null
+        -
+          in: query
+          name: page
+          description: 'Page number for pagination. When provided, response includes `meta` object.'
+          example: null
+          required: false
+          schema:
+            type: integer
+            description: 'Page number for pagination. When provided, response includes `meta` object.'
+            example: null
+        -
+          in: query
+          name: per_page
+          description: 'Items per page (default 20, max 50). Only effective with `page`.'
+          example: null
+          required: false
+          schema:
+            type: integer
+            description: 'Items per page (default 20, max 50). Only effective with `page`.'
+            example: null
       responses:
         401:
           description: ''
@@ -168,8 +305,8 @@ paths:
         - Endpoints
   /api/finance/expense:
     post:
-      summary: ''
-      operationId: postApiFinanceExpense
+      summary: 'Submit Trip Expense'
+      operationId: submitTripExpense
       description: ''
       parameters: []
       responses: {}
@@ -183,26 +320,26 @@ paths:
               type: object
               properties:
                 assignment_id:
-                  type: string
-                  description: 'Must match an existing stored value.'
-                  example: architecto
+                  type: integer
+                  description: 'The ID of the assignment.'
+                  example: 1
                 expense_type_id:
-                  type: string
-                  description: 'Must match an existing stored value.'
-                  example: architecto
+                  type: integer
+                  description: 'The ID of the expense type.'
+                  example: 1
                 amount:
-                  type: number
-                  description: 'Must be at least 0.'
-                  example: 39
+                  type: numeric
+                  description: 'Amount in INR.'
+                  example: '500'
                 description:
                   type: string
-                  description: ''
-                  example: 'Eius et animi quos velit et.'
+                  description: 'Optional expense description.'
+                  example: 'Toll tax at plaza A'
                   nullable: true
                 receipt:
                   type: string
                   format: binary
-                  description: 'Must be a file. Must not be greater than 5120 kilobytes.'
+                  description: 'Optional receipt image or PDF.'
                   nullable: true
               required:
                 - assignment_id
@@ -269,8 +406,8 @@ paths:
       tags:
         - Endpoints
     post:
-      summary: ''
-      operationId: postApiLeaves
+      summary: 'Submit Leave Application'
+      operationId: submitLeaveApplication
       description: ''
       parameters: []
       responses: {}
@@ -285,33 +422,43 @@ paths:
               properties:
                 start_date:
                   type: string
-                  description: 'Must be a valid date. Must be a date after or equal to <code>today</code>.'
-                  example: '2052-08-23'
+                  description: 'Start date of the leave (YYYY-MM-DD).'
+                  example: '2026-09-01'
                 end_date:
                   type: string
-                  description: 'Must be a valid date. Must be a date after or equal to <code>start_date</code>.'
-                  example: '2052-08-23'
+                  description: 'End date of the leave (YYYY-MM-DD).'
+                  example: '2026-09-03'
                 reason:
                   type: string
-                  description: ''
-                  example: architecto
+                  description: 'Reason for leave.'
+                  example: 'Family function'
+                description:
+                  type: string
+                  description: 'Optional detailed description.'
+                  example: 'Attending a wedding in hometown.'
+                  nullable: true
                 is_emergency:
                   type: boolean
-                  description: ''
+                  description: 'Is this an emergency leave?'
                   example: false
-                document:
+                documents:
+                  type: array
+                  description: 'Must be a file. Must not be greater than 5120 kilobytes.'
+                  items:
+                    type: string
+                    format: binary
+                'documents[]':
                   type: string
                   format: binary
-                  description: 'Must be a file. Must not be greater than 5120 kilobytes.'
-                  nullable: true
+                  description: 'Optional supporting documents.'
               required:
                 - start_date
                 - end_date
                 - reason
   /api/device-tokens:
     post:
-      summary: ''
-      operationId: postApiDeviceTokens
+      summary: 'Register Device Token'
+      operationId: registerDeviceToken
       description: ''
       parameters: []
       responses: {}
@@ -326,12 +473,12 @@ paths:
               properties:
                 fcm_token:
                   type: string
-                  description: ''
-                  example: architecto
+                  description: 'The FCM device token for push notifications.'
+                  example: eKXz_...
                 platform:
                   type: string
-                  description: 'Must not be greater than 20 characters.'
-                  example: ngzmiyvdljnikhwa
+                  description: 'The OS platform (android, ios).'
+                  example: android
               required:
                 - fcm_token
                 - platform
@@ -343,10 +490,10 @@ paths:
       responses: {}
       tags:
         - Endpoints
-  /api/notifications:
+  /api/clients:
     get:
       summary: ''
-      operationId: getApiNotifications
+      operationId: getApiClients
       description: ''
       parameters: []
       responses:
@@ -373,28 +520,380 @@ paths:
                     nullable: true
       tags:
         - Endpoints
-  '/api/notifications/{id}/read':
-    patch:
-      summary: ''
-      operationId: patchApiNotificationsIdRead
+    post:
+      summary: 'Create Client'
+      operationId: createClient
       description: ''
       parameters: []
       responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Client name.'
+                  example: 'Acme Corp'
+                company_name:
+                  type: string
+                  description: 'Optional company name.'
+                  example: 'Acme Logistics Pvt Ltd'
+                  nullable: true
+                gstin:
+                  type: string
+                  description: 'Optional GSTIN.'
+                  example: 27AACCA1234D1Z2
+                  nullable: true
+                email:
+                  type: string
+                  description: 'Optional email.'
+                  example: info@acme.com
+                  nullable: true
+                phone:
+                  type: string
+                  description: 'Phone number.'
+                  example: '9876543210'
+                address:
+                  type: string
+                  description: 'Optional address.'
+                  example: '123 Industrial Area'
+                  nullable: true
+                billing_address:
+                  type: string
+                  description: 'Optional billing address.'
+                  example: '123 Industrial Area'
+                  nullable: true
+                credit_period_days:
+                  type: integer
+                  description: 'Optional credit period in days.'
+                  example: 30
+                  nullable: true
+              required:
+                - name
+                - phone
+  '/api/clients/{id}':
+    get:
+      summary: ''
+      operationId: getApiClientsId
+      description: ''
+      parameters: []
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
       tags:
         - Endpoints
     parameters:
       -
         in: path
         name: id
-        description: 'The ID of the notification.'
-        example: architecto
+        description: 'The ID of the client.'
+        example: 1
         required: true
         schema:
-          type: string
-  /api/finance/cash:
+          type: integer
+  /api/consignments:
+    get:
+      summary: 'List Consignments'
+      operationId: listConsignments
+      description: ''
+      parameters:
+        -
+          in: query
+          name: client_id
+          description: 'Filter by client ID.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Filter by client ID.'
+            example: 1
+        -
+          in: query
+          name: status
+          description: 'Filter by status (created, assigned, loaded, in_transit, delivered, cancelled).'
+          example: in_transit
+          required: false
+          schema:
+            type: string
+            description: 'Filter by status (created, assigned, loaded, in_transit, delivered, cancelled).'
+            example: in_transit
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Endpoints
     post:
+      summary: 'Create Consignment'
+      operationId: createConsignment
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_id:
+                  type: integer
+                  description: 'Client ID.'
+                  example: 1
+                assignment_id:
+                  type: string
+                  description: 'Must match an existing stored value.'
+                  example: null
+                  nullable: true
+                consignor_name:
+                  type: string
+                  description: 'Consignor Name.'
+                  example: 'ABC Traders'
+                consignor_gstin:
+                  type: string
+                  description: 'Must not be greater than 15 characters.'
+                  example: g
+                  nullable: true
+                consignee_name:
+                  type: string
+                  description: 'Consignee Name.'
+                  example: 'XYZ Corp'
+                consignee_gstin:
+                  type: string
+                  description: 'Must not be greater than 15 characters.'
+                  example: m
+                  nullable: true
+                origin_city:
+                  type: string
+                  description: 'Origin City.'
+                  example: Mumbai
+                destination_city:
+                  type: string
+                  description: 'Destination City.'
+                  example: Delhi
+                loading_address:
+                  type: string
+                  description: ''
+                  example: architecto
+                  nullable: true
+                unloading_address:
+                  type: string
+                  description: ''
+                  example: architecto
+                  nullable: true
+                material_description:
+                  type: string
+                  description: 'Material Description.'
+                  example: Electronics
+                weight_mt:
+                  type: numeric
+                  description: 'Weight in MT.'
+                  example: '5.5'
+                volume_cbm:
+                  type: number
+                  description: 'Must be at least 0.'
+                  example: 12
+                  nullable: true
+                package_count:
+                  type: integer
+                  description: 'Must be at least 1.'
+                  example: 27
+                package_type:
+                  type: string
+                  description: ''
+                  example: architecto
+                freight_rate_type:
+                  type: string
+                  description: 'Rate type (per_ton, per_trip, fixed).'
+                  example: per_ton
+                rate:
+                  type: numeric
+                  description: 'Rate per ton or trip.'
+                  example: '2500'
+                advance_paid:
+                  type: numeric
+                  description: 'Advance paid in INR.'
+                  example: '5000'
+                  nullable: true
+                generate_eway_bill:
+                  type: boolean
+                  description: 'Generate E-Way Bill automatically.'
+                  example: true
+                  nullable: true
+                distance_km:
+                  type: numeric
+                  description: 'Distance in km for E-Way Bill.'
+                  example: '1400'
+                  nullable: true
+              required:
+                - client_id
+                - consignor_name
+                - consignee_name
+                - origin_city
+                - destination_city
+                - material_description
+                - weight_mt
+                - package_count
+                - package_type
+                - freight_rate_type
+                - rate
+  '/api/consignments/{id}':
+    get:
       summary: ''
-      operationId: postApiFinanceCash
+      operationId: getApiConsignmentsId
+      description: ''
+      parameters: []
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Endpoints
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the consignment.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/consignments/{consignment_id}/status':
+    patch:
+      summary: 'Update Consignment Status'
+      operationId: updateConsignmentStatus
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: 'New status (created, assigned, loaded, in_transit, delivered, cancelled).'
+                  example: in_transit
+              required:
+                - status
+    parameters:
+      -
+        in: path
+        name: consignment_id
+        description: 'The ID of the consignment.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/trip-advances:
+    get:
+      summary: 'List Trip Advances'
+      operationId: listTripAdvances
+      description: ''
+      parameters:
+        -
+          in: query
+          name: assignment_id
+          description: 'Filter by assignment ID.'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Filter by assignment ID.'
+            example: 1
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Endpoints
+    post:
+      summary: 'Issue Trip Advance'
+      operationId: issueTripAdvance
       description: ''
       parameters: []
       responses: {}
@@ -408,27 +907,171 @@ paths:
               type: object
               properties:
                 assignment_id:
-                  type: string
-                  description: 'Must match an existing stored value.'
-                  example: architecto
+                  type: integer
+                  description: 'The assignment ID.'
+                  example: 1
+                driver_id:
+                  type: integer
+                  description: 'The driver ID receiving the advance.'
+                  example: 2
                 amount:
-                  type: number
-                  description: 'Must be at least 0.'
-                  example: 39
-                denominations:
-                  type: object
-                  description: ''
-                  example: null
-                  properties: {}
+                  type: numeric
+                  description: 'Amount in INR.'
+                  example: '2000'
+                payment_mode:
+                  type: string
+                  description: 'Payment mode (cash, upi, bank_transfer).'
+                  example: upi
+                purpose:
+                  type: string
+                  description: 'Purpose (fuel, driver_batta, loading_unloading, toll, emergency).'
+                  example: driver_batta
+                notes:
+                  type: string
+                  description: 'Optional notes.'
+                  example: 'Transferred via PhonePe'
                   nullable: true
               required:
                 - assignment_id
+                - driver_id
                 - amount
-  /api/daily-cash-reports:
-    get:
-      summary: ''
-      operationId: getApiDailyCashReports
+                - payment_mode
+                - purpose
+  '/api/consignments/{consignment_id}/pod':
+    post:
+      summary: 'Upload Proof of Delivery (POD)'
+      operationId: uploadProofOfDeliveryPOD
       description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                received_by_name:
+                  type: string
+                  description: 'Name of the person who received the delivery.'
+                  example: 'John Doe'
+                received_by_phone:
+                  type: string
+                  description: 'Optional phone number of the receiver.'
+                  example: '9876543210'
+                  nullable: true
+                pod_image:
+                  type: string
+                  format: binary
+                  description: 'The POD document image or PDF.'
+                delivery_notes:
+                  type: string
+                  description: 'Optional notes about the delivery.'
+                  example: 'Delivered to warehouse A.'
+                  nullable: true
+                damaged_goods_count:
+                  type: integer
+                  description: 'Optional count of damaged goods.'
+                  example: 0
+                  nullable: true
+                latitude:
+                  type: numeric
+                  description: 'Optional latitude where POD was signed.'
+                  example: '19.0760'
+                longitude:
+                  type: numeric
+                  description: 'Optional longitude where POD was signed.'
+                  example: '72.8777'
+              required:
+                - received_by_name
+                - pod_image
+    parameters:
+      -
+        in: path
+        name: consignment_id
+        description: 'The ID of the consignment.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  '/api/proof-of-deliveries/{pod_id}/verify':
+    patch:
+      summary: 'Verify Proof of Delivery (Admin)'
+      operationId: verifyProofOfDeliveryAdmin
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: 'Status to set (verified, rejected).'
+                  example: verified
+              required:
+                - status
+    parameters:
+      -
+        in: path
+        name: pod_id
+        description: 'The ID of the pod.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+  /api/notifications:
+    get:
+      summary: 'List Notifications'
+      operationId: listNotifications
+      description: 'Fetch paginated notification inbox along with total unread count for the authenticated crew member.'
+      parameters:
+        -
+          in: query
+          name: page
+          description: 'Page number for pagination (defaults to 1, 20 items per page).'
+          example: 1
+          required: false
+          schema:
+            type: integer
+            description: 'Page number for pagination (defaults to 1, 20 items per page).'
+            example: 1
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Notifications
+  /api/notifications/unread-count:
+    get:
+      summary: 'Get Unread Notification Count'
+      operationId: getUnreadNotificationCount
+      description: 'Lightweight endpoint for polling unread notification badge counter.'
       parameters: []
       responses:
         401:
@@ -453,34 +1096,31 @@ paths:
                     example: null
                     nullable: true
       tags:
-        - Endpoints
-  /api/ticket-issuances:
-    get:
-      summary: ''
-      operationId: getApiTicketIssuances
-      description: ''
+        - Notifications
+  '/api/notifications/{id}/read':
+    patch:
+      summary: 'Mark Notification as Read'
+      operationId: markNotificationAsRead
+      description: 'Mark a single notification item as read by its primary key ID.'
       parameters: []
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
+      responses: {}
       tags:
-        - Endpoints
+        - Notifications
+    parameters:
+      -
+        in: path
+        name: id
+        description: 'The ID of the notification.'
+        example: 3
+        required: true
+        schema:
+          type: integer
+  /api/notifications/mark-all-read:
+    post:
+      summary: 'Mark All Notifications as Read'
+      operationId: markAllNotificationsAsRead
+      description: 'Mark all unread notification items for the authenticated user as read in bulk.'
+      parameters: []
+      responses: {}
+      tags:
+        - Notifications

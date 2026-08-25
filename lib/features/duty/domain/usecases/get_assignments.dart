@@ -4,17 +4,18 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/typedefs/result.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../entities/assignment.dart';
+import '../entities/paginated_assignments.dart';
 import '../repositories/duty_repository.dart';
+import 'assignment_params.dart';
 
 /// Loads the crew member's duty assignments.
 @injectable
-class GetAssignments extends UseCase<List<Assignment>, NoParams> {
+class GetAssignments extends UseCase<PaginatedAssignments, AssignmentParams> {
   const GetAssignments(this._repository);
 
   final DutyRepository _repository;
 
   @override
-  ResultFuture<List<Assignment>> call(NoParams params) =>
-      _repository.getAssignments();
+  ResultFuture<PaginatedAssignments> call(AssignmentParams params) =>
+      _repository.getAssignments(params);
 }

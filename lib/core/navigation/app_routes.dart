@@ -11,6 +11,8 @@ abstract class AppRoutes {
 
   static const notifications = '/notifications';
   static const submitExpense = '/expense/submit';
+  static const dutyDetails = '/duty/details';
+  static const allAssignments = '/duty/all';
   static const submitCash = '/cash/submit';
   static const dailyCashReports = '/reports/daily-cash';
   static const ticketIssuances = '/tickets';

@@ -23,10 +23,18 @@ Never mapDioException(DioException error) {
       throw ServerException('Request cancelled');
     case DioExceptionType.badResponse:
       final status = error.response?.statusCode;
-      final message = _extractMessage(error.response?.data) ??
+      final message =
+          _extractMessage(error.response?.data) ??
           'Request failed with status $status';
-      if (status == 401 || status == 403) {
+      if (status == 401) {
         throw UnauthorizedException(message);
+      }
+      if (status == 403) {
+        throw ForbiddenException(message);
+      }
+      if (status == 422) {
+        final errors = _extractErrors(error.response?.data);
+        throw ValidationException(message, errors: errors);
       }
       throw ServerException(message, statusCode: status);
     case DioExceptionType.unknown:
@@ -37,8 +45,29 @@ Never mapDioException(DioException error) {
 /// Best-effort extraction of a human readable message from an API error body.
 String? _extractMessage(dynamic data) {
   if (data is Map<String, dynamic>) {
-    final message = data['message'] ?? data['error'];
-    if (message is String && message.isNotEmpty) return message;
+    // 1. Check top-level message or error keys.
+    final msg = data['message'] ?? data['error'];
+    if (msg is String && msg.isNotEmpty) return msg;
+
+    // 2. Check Laravel-style validation errors object.
+    if (data['errors'] is Map) {
+      final errors = data['errors'] as Map<String, dynamic>;
+      if (errors.isNotEmpty) {
+        final firstField = errors.values.first;
+        if (firstField is List && firstField.isNotEmpty) {
+          return firstField.first.toString();
+        }
+        return firstField.toString();
+      }
+    }
   }
+  if (data is String && data.isNotEmpty) return data;
   return null;
+}
+
+Map<String, dynamic> _extractErrors(dynamic data) {
+  if (data is Map<String, dynamic> && data['errors'] is Map) {
+    return data['errors'] as Map<String, dynamic>;
+  }
+  return const {};
 }

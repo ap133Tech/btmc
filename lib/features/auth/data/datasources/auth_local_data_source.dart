@@ -13,6 +13,9 @@ abstract class AuthLocalDataSource {
   Future<void> clearSession();
 
   Future<bool> hasToken();
+
+  /// The cached role name ("Driver" / "Conductor"), or null if not logged in.
+  Future<String?> getRole();
 }
 
 @Injectable(as: AuthLocalDataSource)
@@ -51,6 +54,15 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       return token != null && token.isNotEmpty;
     } catch (e) {
       throw CacheException('Failed to read session: $e');
+    }
+  }
+
+  @override
+  Future<String?> getRole() async {
+    try {
+      return await _storage.readRole();
+    } catch (e) {
+      throw CacheException('Failed to read role: $e');
     }
   }
 }

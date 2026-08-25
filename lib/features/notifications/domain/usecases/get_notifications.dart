@@ -4,16 +4,16 @@ import 'package:injectable/injectable.dart';
 
 import '../../../../core/typedefs/result.dart';
 import '../../../../core/usecase/usecase.dart';
-import '../entities/notification_item.dart';
+import '../entities/notification_feed.dart';
 import '../repositories/notifications_repository.dart';
 
 @injectable
-class GetNotifications extends UseCase<List<NotificationItem>, NoParams> {
+class GetNotifications extends UseCase<NotificationFeed, NoParams> {
   const GetNotifications(this._repository);
 
   final NotificationsRepository _repository;
 
   @override
-  ResultFuture<List<NotificationItem>> call(NoParams params) =>
+  ResultFuture<NotificationFeed> call(NoParams params) =>
       _repository.getNotifications();
 }

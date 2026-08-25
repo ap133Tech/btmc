@@ -14,14 +14,18 @@ part 'leaves_state.dart';
 
 @injectable
 class LeavesBloc extends Bloc<LeavesEvent, LeavesState> {
-  LeavesBloc(this._getLeaves, this._applyLeave)
-      : super(const LeavesState()) {
+  LeavesBloc(this._getLeaves, this._applyLeave) : super(const LeavesState()) {
     on<LeavesRequested>(_onRequested);
     on<LeaveApplied>(_onApplied);
+    on<LeavesStatusReset>(_onStatusReset);
   }
 
   final GetLeaves _getLeaves;
   final ApplyLeave _applyLeave;
+
+  void _onStatusReset(LeavesStatusReset event, Emitter<LeavesState> emit) {
+    emit(state.copyWith(status: LeavesStatus.loaded, errorMessage: null));
+  }
 
   Future<void> _onRequested(
     LeavesRequested event,
@@ -41,10 +45,7 @@ class LeavesBloc extends Bloc<LeavesEvent, LeavesState> {
     );
   }
 
-  Future<void> _onApplied(
-    LeaveApplied event,
-    Emitter<LeavesState> emit,
-  ) async {
+  Future<void> _onApplied(LeaveApplied event, Emitter<LeavesState> emit) async {
     emit(state.copyWith(status: LeavesStatus.submitting));
     final result = await _applyLeave(
       ApplyLeaveParams(
@@ -52,7 +53,8 @@ class LeavesBloc extends Bloc<LeavesEvent, LeavesState> {
         endDate: event.endDate,
         reason: event.reason,
         isEmergency: event.isEmergency,
-        documentPath: event.documentPath,
+        description: event.description,
+        documentPaths: event.documentPaths,
       ),
     );
     result.when(

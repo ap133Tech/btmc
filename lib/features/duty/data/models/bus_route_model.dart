@@ -19,10 +19,10 @@ class BusRouteModel extends BusRoute {
         .toList();
     return BusRouteModel(
       id: json['id'] as int,
-      name: json['name'] as String,
-      startLocation: json['start_location'] as String,
-      endLocation: json['end_location'] as String,
-      totalKm: json['total_km'].toString(),
+      name: (json['name'] ?? 'N/A') as String,
+      startLocation: (json['start_location'] ?? 'N/A') as String,
+      endLocation: (json['end_location'] ?? 'N/A') as String,
+      totalKm: (json['total_km'] ?? '0').toString(),
       stops: stops,
     );
   }

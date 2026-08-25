@@ -3,6 +3,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/domain/denomination.dart';
 import '../../../../core/typedefs/result.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../entities/cash_collection.dart';
@@ -32,7 +33,7 @@ class SubmitCashParams extends Equatable {
 
   final int assignmentId;
   final double amount;
-  final Map<String, int>? denominations;
+  final List<Denomination>? denominations;
 
   @override
   List<Object?> get props => [assignmentId, amount, denominations];

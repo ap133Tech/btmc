@@ -3,8 +3,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:multiple_result/multiple_result.dart';
 
-import '../../../../core/error/exceptions.dart';
-import '../../../../core/error/failures.dart';
+import '../../../../core/error/failure_mapper.dart';
 import '../../../../core/typedefs/result.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -26,7 +25,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remote.requestOtp(mobileNumber);
       return const Success(null);
     } catch (e) {
-      return Error(_mapError(e));
+      return Error(mapExceptionToFailure(e));
     }
   }
 
@@ -43,7 +42,7 @@ class AuthRepositoryImpl implements AuthRepository {
       await _local.cacheSession(user: result.user, token: result.token);
       return Success(result.user);
     } catch (e) {
-      return Error(_mapError(e));
+      return Error(mapExceptionToFailure(e));
     }
   }
 
@@ -66,19 +65,16 @@ class AuthRepositoryImpl implements AuthRepository {
       final hasToken = await _local.hasToken();
       return Success(hasToken);
     } catch (e) {
-      return Error(_mapError(e));
+      return Error(mapExceptionToFailure(e));
     }
   }
 
-  /// Maps data-layer exceptions to presentation-friendly failures.
-  Failure _mapError(Object error) {
-    return switch (error) {
-      UnauthorizedException(:final message) => UnauthorizedFailure(message),
-      NetworkException(:final message) => NetworkFailure(message),
-      ServerException(:final message, :final statusCode) =>
-        ServerFailure(message, statusCode: statusCode),
-      CacheException(:final message) => CacheFailure(message),
-      _ => const UnknownFailure(),
-    };
+  @override
+  ResultFuture<String?> cachedRole() async {
+    try {
+      return Success(await _local.getRole());
+    } catch (e) {
+      return Error(mapExceptionToFailure(e));
+    }
   }
 }
