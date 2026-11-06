@@ -1,8 +1,9 @@
 openapi: 3.0.3
 info:
   title: 'Transport Management System API Documentation'
-  description: ''
-  version: 1.0.0
+  description: 'Enterprise Multi-Modal Transport Fleet & Crew Management API'
+  version: 2.2.0
+
 servers:
   - url: 'http://localhost:8081'
 tags:
@@ -10,6 +11,14 @@ tags:
     description: ''
   - name: Notifications
     description: "\nAPIs for managing driver/conductor mobile push notification inbox and unread badge counters."
+  - name: Profile
+    description: ''
+  - name: Settings
+    description: ''
+  - name: 'Ticket Issuances'
+    description: "\nAPIs for conductor physical ticket book issuances."
+  - name: 'Workforce Documents'
+    description: "\nAPIs for crew members to upload, view, stream, and manage statutory physical documents (Driving License, Aadhaar, etc.)."
 components:
   securitySchemes:
     default:
@@ -20,11 +29,27 @@ security:
   -
     default: []
 paths:
+  /maintenance-preview:
+    get:
+      summary: 'Maintenance Down Page Preview'
+      operationId: getMaintenancePreview
+      description: 'Returns the branded high-tech 3D Bus Service maintenance down page with HTTP 503 Service Unavailable.'
+      parameters: []
+      responses:
+        503:
+          description: 'Service Unavailable (Scheduled Maintenance Window)'
+          content:
+            text/html:
+              schema:
+                type: string
+      tags:
+        - Endpoints
   /api/health:
     get:
-      summary: ''
+      summary: 'System Health Check'
       operationId: getApiHealth
-      description: ''
+      description: 'Returns operational status of database, redis, and private storage.'
+
       parameters: []
       responses:
         200:
@@ -35,7 +60,7 @@ paths:
                 type: object
                 example:
                   status: healthy
-                  timestamp: '2026-08-21T12:50:56+00:00'
+                  timestamp: '2026-09-16T09:23:01+00:00'
                   app_environment: local
                   php_version: 8.5.6
                   laravel_version: 13.19.0
@@ -52,7 +77,7 @@ paths:
                     example: healthy
                   timestamp:
                     type: string
-                    example: '2026-08-21T12:50:56+00:00'
+                    example: '2026-09-16T09:23:01+00:00'
                   app_environment:
                     type: string
                     example: local
@@ -89,7 +114,7 @@ paths:
     post:
       summary: 'Request Login OTP'
       operationId: requestLoginOTP
-      description: ''
+      description: 'Requests a 6-digit login OTP for Driver or Conductor mobile authentication. The generated OTP expires in 5 days.'
       parameters: []
       responses: {}
       tags:
@@ -111,7 +136,7 @@ paths:
     post:
       summary: 'Verify Login OTP'
       operationId: verifyLoginOTP
-      description: ''
+      description: 'Verifies the 6-digit login OTP and returns a Sanctum access token.'
       parameters: []
       responses: {}
       tags:
@@ -129,8 +154,8 @@ paths:
                   example: '9876543210'
                 otp:
                   type: string
-                  description: 'The 6-digit OTP received via SMS (default is 123456 for dev).'
-                  example: '123456'
+                  description: 'The 6-digit OTP received via SMS or issued by Admin.'
+                  example: '481920'
               required:
                 - mobile_number
                 - otp
@@ -147,36 +172,6 @@ paths:
     get:
       summary: ''
       operationId: getApiCapabilities
-      description: ''
-      parameters: []
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
-  /api/profile:
-    get:
-      summary: ''
-      operationId: getApiProfile
       description: ''
       parameters: []
       responses:
@@ -280,8 +275,120 @@ paths:
             description: 'Items per page (default 20, max 50). Only effective with `page`.'
             example: null
       responses:
+        200:
+          description: 'List of assignments matching criteria'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  assignments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 12
+                        bus:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 3
+                            registration_number:
+                              type: string
+                              example: 'RJ-14-PA-1234'
+                        schedule:
+                          type: object
+                          nullable: true
+                          properties:
+                            id:
+                              type: integer
+                              example: 10
+                            name:
+                              type: string
+                              example: 'Morning Express'
+                            departure_time:
+                              type: string
+                              example: '06:00'
+                            arrival_time:
+                              type: string
+                              nullable: true
+                              example: '11:30'
+                        route:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              example: 2
+                            name:
+                              type: string
+                              example: 'Delhi to Jaipur'
+                            route_fares:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: integer
+                                    example: 1
+                                  from_stop:
+                                    type: string
+                                    example: 'Delhi ISBT'
+                                  to_stop:
+                                    type: string
+                                    example: 'Jaipur Sindhi Camp'
+                                  fare_paise:
+                                    type: integer
+                                    example: 45000
+                                  fare_inr:
+                                    type: number
+                                    format: float
+                                    example: 450.00
+                            stops:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: integer
+                                    example: 101
+                                  stop_name:
+                                    type: string
+                                    example: 'Delhi ISBT'
+                                  stop_order:
+                                    type: integer
+                                    example: 1
+                                  direction:
+                                    type: string
+                                    example: 'outbound'
+                                  day:
+                                    type: integer
+                                    example: 1
+                                  arrival_time:
+                                    type: string
+                                    nullable: true
+                                    example: '06:00'
+                                  departure_time:
+                                    type: string
+                                    nullable: true
+                                    example: '06:15'
+                        assignment_date:
+                          type: string
+                          format: date
+                          example: '2026-10-19'
+                        status:
+                          type: string
+                          example: 'scheduled'
+                        has_cash_submitted:
+                          type: boolean
+                          example: false
+                        has_expenses_submitted:
+                          type: boolean
+                          example: false
         401:
-          description: ''
+          description: 'Unauthenticated'
           content:
             application/json:
               schema:
@@ -303,6 +410,7 @@ paths:
                     nullable: true
       tags:
         - Endpoints
+
   /api/finance/expense:
     post:
       summary: 'Submit Trip Expense'
@@ -345,6 +453,60 @@ paths:
                 - assignment_id
                 - expense_type_id
                 - amount
+  '/api/finance/expense/{expense_id}':
+    put:
+      summary: 'Update Trip Expense'
+      operationId: updateTripExpense
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                expense_type_id:
+                  type: integer
+                  description: 'The ID of the expense type.'
+                  example: 1
+                amount:
+                  type: numeric
+                  description: 'Amount in INR.'
+                  example: '600'
+                description:
+                  type: string
+                  description: 'Optional expense description.'
+                  example: 'Revised toll tax'
+                  nullable: true
+                receipt:
+                  type: string
+                  format: binary
+                  description: 'Optional receipt image.'
+                  nullable: true
+              required:
+                - expense_type_id
+                - amount
+    parameters:
+      -
+        in: path
+        name: expense_id
+        description: 'The ID of the expense.'
+        example: 1
+        required: true
+        schema:
+          type: integer
+      -
+        in: path
+        name: expense
+        description: 'The ID of the expense.'
+        example: 1
+        required: true
+        schema:
+          type: integer
   /api/expense-types:
     get:
       summary: ''
@@ -490,410 +652,10 @@ paths:
       responses: {}
       tags:
         - Endpoints
-  /api/clients:
-    get:
-      summary: ''
-      operationId: getApiClients
-      description: ''
-      parameters: []
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
+  /api/finance/cash:
     post:
-      summary: 'Create Client'
-      operationId: createClient
-      description: ''
-      parameters: []
-      responses: {}
-      tags:
-        - Endpoints
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  description: 'Client name.'
-                  example: 'Acme Corp'
-                company_name:
-                  type: string
-                  description: 'Optional company name.'
-                  example: 'Acme Logistics Pvt Ltd'
-                  nullable: true
-                gstin:
-                  type: string
-                  description: 'Optional GSTIN.'
-                  example: 27AACCA1234D1Z2
-                  nullable: true
-                email:
-                  type: string
-                  description: 'Optional email.'
-                  example: info@acme.com
-                  nullable: true
-                phone:
-                  type: string
-                  description: 'Phone number.'
-                  example: '9876543210'
-                address:
-                  type: string
-                  description: 'Optional address.'
-                  example: '123 Industrial Area'
-                  nullable: true
-                billing_address:
-                  type: string
-                  description: 'Optional billing address.'
-                  example: '123 Industrial Area'
-                  nullable: true
-                credit_period_days:
-                  type: integer
-                  description: 'Optional credit period in days.'
-                  example: 30
-                  nullable: true
-              required:
-                - name
-                - phone
-  '/api/clients/{id}':
-    get:
-      summary: ''
-      operationId: getApiClientsId
-      description: ''
-      parameters: []
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
-    parameters:
-      -
-        in: path
-        name: id
-        description: 'The ID of the client.'
-        example: 1
-        required: true
-        schema:
-          type: integer
-  /api/consignments:
-    get:
-      summary: 'List Consignments'
-      operationId: listConsignments
-      description: ''
-      parameters:
-        -
-          in: query
-          name: client_id
-          description: 'Filter by client ID.'
-          example: 1
-          required: false
-          schema:
-            type: integer
-            description: 'Filter by client ID.'
-            example: 1
-        -
-          in: query
-          name: status
-          description: 'Filter by status (created, assigned, loaded, in_transit, delivered, cancelled).'
-          example: in_transit
-          required: false
-          schema:
-            type: string
-            description: 'Filter by status (created, assigned, loaded, in_transit, delivered, cancelled).'
-            example: in_transit
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
-    post:
-      summary: 'Create Consignment'
-      operationId: createConsignment
-      description: ''
-      parameters: []
-      responses: {}
-      tags:
-        - Endpoints
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                client_id:
-                  type: integer
-                  description: 'Client ID.'
-                  example: 1
-                assignment_id:
-                  type: string
-                  description: 'Must match an existing stored value.'
-                  example: null
-                  nullable: true
-                consignor_name:
-                  type: string
-                  description: 'Consignor Name.'
-                  example: 'ABC Traders'
-                consignor_gstin:
-                  type: string
-                  description: 'Must not be greater than 15 characters.'
-                  example: g
-                  nullable: true
-                consignee_name:
-                  type: string
-                  description: 'Consignee Name.'
-                  example: 'XYZ Corp'
-                consignee_gstin:
-                  type: string
-                  description: 'Must not be greater than 15 characters.'
-                  example: m
-                  nullable: true
-                origin_city:
-                  type: string
-                  description: 'Origin City.'
-                  example: Mumbai
-                destination_city:
-                  type: string
-                  description: 'Destination City.'
-                  example: Delhi
-                loading_address:
-                  type: string
-                  description: ''
-                  example: architecto
-                  nullable: true
-                unloading_address:
-                  type: string
-                  description: ''
-                  example: architecto
-                  nullable: true
-                material_description:
-                  type: string
-                  description: 'Material Description.'
-                  example: Electronics
-                weight_mt:
-                  type: numeric
-                  description: 'Weight in MT.'
-                  example: '5.5'
-                volume_cbm:
-                  type: number
-                  description: 'Must be at least 0.'
-                  example: 12
-                  nullable: true
-                package_count:
-                  type: integer
-                  description: 'Must be at least 1.'
-                  example: 27
-                package_type:
-                  type: string
-                  description: ''
-                  example: architecto
-                freight_rate_type:
-                  type: string
-                  description: 'Rate type (per_ton, per_trip, fixed).'
-                  example: per_ton
-                rate:
-                  type: numeric
-                  description: 'Rate per ton or trip.'
-                  example: '2500'
-                advance_paid:
-                  type: numeric
-                  description: 'Advance paid in INR.'
-                  example: '5000'
-                  nullable: true
-                generate_eway_bill:
-                  type: boolean
-                  description: 'Generate E-Way Bill automatically.'
-                  example: true
-                  nullable: true
-                distance_km:
-                  type: numeric
-                  description: 'Distance in km for E-Way Bill.'
-                  example: '1400'
-                  nullable: true
-              required:
-                - client_id
-                - consignor_name
-                - consignee_name
-                - origin_city
-                - destination_city
-                - material_description
-                - weight_mt
-                - package_count
-                - package_type
-                - freight_rate_type
-                - rate
-  '/api/consignments/{id}':
-    get:
-      summary: ''
-      operationId: getApiConsignmentsId
-      description: ''
-      parameters: []
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
-    parameters:
-      -
-        in: path
-        name: id
-        description: 'The ID of the consignment.'
-        example: 1
-        required: true
-        schema:
-          type: integer
-  '/api/consignments/{consignment_id}/status':
-    patch:
-      summary: 'Update Consignment Status'
-      operationId: updateConsignmentStatus
-      description: ''
-      parameters: []
-      responses: {}
-      tags:
-        - Endpoints
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                status:
-                  type: string
-                  description: 'New status (created, assigned, loaded, in_transit, delivered, cancelled).'
-                  example: in_transit
-              required:
-                - status
-    parameters:
-      -
-        in: path
-        name: consignment_id
-        description: 'The ID of the consignment.'
-        example: 1
-        required: true
-        schema:
-          type: integer
-  /api/trip-advances:
-    get:
-      summary: 'List Trip Advances'
-      operationId: listTripAdvances
-      description: ''
-      parameters:
-        -
-          in: query
-          name: assignment_id
-          description: 'Filter by assignment ID.'
-          example: 1
-          required: false
-          schema:
-            type: integer
-            description: 'Filter by assignment ID.'
-            example: 1
-      responses:
-        401:
-          description: ''
-          content:
-            application/json:
-              schema:
-                type: object
-                example:
-                  success: false
-                  message: Unauthenticated.
-                  errors: null
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-                    example: Unauthenticated.
-                  errors:
-                    type: string
-                    example: null
-                    nullable: true
-      tags:
-        - Endpoints
-    post:
-      summary: 'Issue Trip Advance'
-      operationId: issueTripAdvance
+      summary: 'Submit Cash Collection'
+      operationId: submitCashCollection
       description: ''
       parameters: []
       responses: {}
@@ -908,125 +670,122 @@ paths:
               properties:
                 assignment_id:
                   type: integer
-                  description: 'The assignment ID.'
+                  description: 'The ID of the assignment.'
                   example: 1
-                driver_id:
-                  type: integer
-                  description: 'The driver ID receiving the advance.'
-                  example: 2
                 amount:
                   type: numeric
-                  description: 'Amount in INR.'
-                  example: '2000'
-                payment_mode:
-                  type: string
-                  description: 'Payment mode (cash, upi, bank_transfer).'
-                  example: upi
-                purpose:
-                  type: string
-                  description: 'Purpose (fuel, driver_batta, loading_unloading, toll, emergency).'
-                  example: driver_batta
+                  description: 'Total amount collected in INR.'
+                  example: '15000'
+                denominations:
+                  type: array
+                  description: 'Optional array of denominations collected.'
+                  example: null
+                  items:
+                    type: object
+                    nullable: true
+                    properties:
+                      denomination:
+                        type: integer
+                        description: 'The denomination value.'
+                        example: 500
+                      count:
+                        type: integer
+                        description: 'The count of the denomination.'
+                        example: 30
+              required:
+                - assignment_id
+                - amount
+  '/api/finance/cash/{cashCollection_id}':
+    put:
+      summary: 'Update Cash Collection'
+      operationId: updateCashCollection
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Endpoints
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: numeric
+                  description: 'Total amount collected in INR.'
+                  example: '16000'
+                denominations:
+                  type: array
+                  description: 'Optional array of denominations collected.'
+                  example:
+                    - []
+                  items:
+                    type: object
+                    nullable: true
+                    properties:
+                      denomination:
+                        type: integer
+                        description: 'The denomination value.'
+                        example: 500
+                      count:
+                        type: integer
+                        description: 'The count of the denomination.'
+                        example: 32
                 notes:
                   type: string
                   description: 'Optional notes.'
-                  example: 'Transferred via PhonePe'
+                  example: 'Corrected cash count'
                   nullable: true
               required:
-                - assignment_id
-                - driver_id
                 - amount
-                - payment_mode
-                - purpose
-  '/api/consignments/{consignment_id}/pod':
-    post:
-      summary: 'Upload Proof of Delivery (POD)'
-      operationId: uploadProofOfDeliveryPOD
-      description: ''
-      parameters: []
-      responses: {}
-      tags:
-        - Endpoints
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                received_by_name:
-                  type: string
-                  description: 'Name of the person who received the delivery.'
-                  example: 'John Doe'
-                received_by_phone:
-                  type: string
-                  description: 'Optional phone number of the receiver.'
-                  example: '9876543210'
-                  nullable: true
-                pod_image:
-                  type: string
-                  format: binary
-                  description: 'The POD document image or PDF.'
-                delivery_notes:
-                  type: string
-                  description: 'Optional notes about the delivery.'
-                  example: 'Delivered to warehouse A.'
-                  nullable: true
-                damaged_goods_count:
-                  type: integer
-                  description: 'Optional count of damaged goods.'
-                  example: 0
-                  nullable: true
-                latitude:
-                  type: numeric
-                  description: 'Optional latitude where POD was signed.'
-                  example: '19.0760'
-                longitude:
-                  type: numeric
-                  description: 'Optional longitude where POD was signed.'
-                  example: '72.8777'
-              required:
-                - received_by_name
-                - pod_image
     parameters:
       -
         in: path
-        name: consignment_id
-        description: 'The ID of the consignment.'
+        name: cashCollection_id
+        description: 'The ID of the cashCollection.'
         example: 1
         required: true
         schema:
           type: integer
-  '/api/proof-of-deliveries/{pod_id}/verify':
-    patch:
-      summary: 'Verify Proof of Delivery (Admin)'
-      operationId: verifyProofOfDeliveryAdmin
-      description: ''
-      parameters: []
-      responses: {}
-      tags:
-        - Endpoints
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                status:
-                  type: string
-                  description: 'Status to set (verified, rejected).'
-                  example: verified
-              required:
-                - status
-    parameters:
       -
         in: path
-        name: pod_id
-        description: 'The ID of the pod.'
+        name: cashCollection
+        description: 'The ID of the cash collection.'
         example: 1
         required: true
         schema:
           type: integer
+  /api/daily-cash-reports:
+    get:
+      summary: ''
+      operationId: getApiDailyCashReports
+      description: ''
+      parameters: []
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Endpoints
   /api/notifications:
     get:
       summary: 'List Notifications'
@@ -1124,3 +883,303 @@ paths:
       responses: {}
       tags:
         - Notifications
+  /api/profile:
+    get:
+      summary: "Fetch Authenticated Profile\n\nRetrieve profile details for the authenticated crew member. Drivers receive driving license details; Conductors receive standard workforce profile."
+      operationId: fetchAuthenticatedProfileRetrieveProfileDetailsForTheAuthenticatedCrewMemberDriversReceiveDrivingLicenseDetailsConductorsReceiveStandardWorkforceProfile
+      description: ''
+      parameters: []
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - Profile
+    put:
+      summary: "Update Profile Details\n\nUpdate editable profile fields. Drivers can update `license_number`, `license_expiry_date`, and `mobile_number_2`. Conductors can update `mobile_number_2` only."
+      operationId: updateProfileDetailsUpdateEditableProfileFieldsDriversCanUpdatelicenseNumberlicenseExpiryDateAndmobileNumber2ConductorsCanUpdatemobileNumber2Only
+      description: ''
+      parameters: []
+      responses: {}
+      tags:
+        - Profile
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mobile_number_2:
+                  type: string
+                  description: 'Secondary mobile number (optional). Editable by Drivers and Conductors. Must not be greater than 20 characters.'
+                  example: '+919816002002'
+                  nullable: true
+                license_number:
+                  type: string
+                  description: 'Commercial driving license number. Editable by Drivers only (prohibited for Conductors).'
+                  example: 'DL-70 20203714522'
+                license_expiry_date:
+                  type: string
+                  description: 'Driving license expiry date in YYYY-MM-DD format. Editable by Drivers only (prohibited for Conductors).'
+                  example: '2028-12-31'
+                license_document:
+                  type: string
+                  format: binary
+                  description: 'Physical driving license scan (PDF, PNG, JPG, WEBP, max 10MB). Editable by Drivers only (prohibited for Conductors).'
+                aadhaar_document:
+                  type: string
+                  format: binary
+                  description: 'Physical Aadhaar card scan (PDF, PNG, JPG, WEBP, max 10MB). Editable by Drivers and Conductors.'
+  /api/profile/documents:
+    get:
+      summary: 'List Authenticated Staff Documents'
+      operationId: listAuthenticatedStaffDocuments
+      description: 'Retrieve all uploaded statutory and compliance documents (e.g. License, Aadhaar) for the authenticated crew member.'
+      parameters: []
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 1
+                        user_id:
+                          type: integer
+                          example: 5
+                        document_type:
+                          type: string
+                          example: 'Driving License'
+                        document_number:
+                          type: string
+                          example: 'DL-HP-2026-9999'
+                        issue_date:
+                          type: string
+                          example: '2024-01-01'
+                        expiry_date:
+                          type: string
+                          example: '2029-01-01'
+                        is_expired:
+                          type: boolean
+                          example: false
+                        is_expiring_soon:
+                          type: boolean
+                          example: false
+                        file_url:
+                          type: string
+                          example: 'http://localhost:8081/api/profile/documents/1/file'
+                        created_at:
+                          type: string
+                          example: '2026-10-17T17:00:00+05:30'
+      tags:
+        - 'Workforce Documents'
+    post:
+      summary: 'Upload Staff Document'
+      operationId: uploadStaffDocument
+      description: 'Upload a physical document scan (PDF, PNG, JPG, WEBP up to 10MB) such as Driving License, Aadhaar Card, or Police Verification.'
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - document_type
+                - file
+              properties:
+                document_type:
+                  type: string
+                  description: 'Type of credential/document (e.g. Driving License, Aadhaar Card, PAN Card, Police Verification, Medical Fitness Certificate, Other).'
+                  example: 'Driving License'
+                file:
+                  type: string
+                  format: binary
+                  description: 'Physical document scan or PDF (max 10MB).'
+                document_number:
+                  type: string
+                  description: 'Optional document or certificate number.'
+                  example: 'DL-HP-2026-9999'
+                issue_date:
+                  type: string
+                  description: 'Issue date in YYYY-MM-DD format.'
+                  example: '2024-01-01'
+                expiry_date:
+                  type: string
+                  description: 'Expiry date in YYYY-MM-DD format.'
+                  example: '2029-01-01'
+                notes:
+                  type: string
+                  description: 'Optional remarks or verification notes.'
+      responses:
+        201:
+          description: 'Document uploaded successfully'
+      tags:
+        - 'Workforce Documents'
+  /api/profile/documents/{id}/file:
+    get:
+      summary: 'Download / Stream Document File'
+      operationId: downloadStaffDocumentFile
+      description: 'Securely download or view the private document file. Accessible only by the owning crew member or an administrator.'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: 'The staff document ID.'
+      responses:
+        200:
+          description: 'Binary document file stream (PDF / image).'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        403:
+          description: 'Unauthorized access to this document'
+        404:
+          description: 'Document file not found'
+      tags:
+        - 'Workforce Documents'
+  /api/profile/documents/{id}:
+    delete:
+      summary: 'Delete Staff Document'
+      operationId: deleteStaffDocument
+      description: 'Remove an uploaded document and its physical storage file.'
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: 'The staff document ID.'
+      responses:
+        200:
+          description: 'Document deleted successfully'
+      tags:
+        - 'Workforce Documents'
+  /api/settings:
+    get:
+      summary: "Fetch Site Settings\n\nRetrieve dynamic company branding, including company name, physical address, and regional configuration."
+      operationId: fetchSiteSettingsRetrieveDynamicCompanyBrandingIncludingCompanyNamePhysicalAddressAndRegionalConfiguration
+      description: ''
+      parameters: []
+      responses:
+        200:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  settings:
+                    company_name: 'Northern Passengers Bus Service'
+                    address: '<p>Near New ISBT, Kangra Road<br>Dharamshala, HP - 176215</p>'
+                    plain_address: "Near New ISBT, Kangra Road\nDharamshala, HP - 176215"
+                    currency: INR
+                    currency_symbol: ₹
+                    timezone: Asia/Kolkata
+                    updated_at: '2026-08-12T12:34:50.000000Z'
+                properties:
+                  settings:
+                    type: object
+                    properties:
+                      company_name:
+                        type: string
+                        example: 'Northern Passengers Bus Service'
+                      address:
+                        type: string
+                        example: '<p>Near New ISBT, Kangra Road<br>Dharamshala, HP - 176215</p>'
+                      plain_address:
+                        type: string
+                        example: "Near New ISBT, Kangra Road\nDharamshala, HP - 176215"
+                      currency:
+                        type: string
+                        example: INR
+                      currency_symbol:
+                        type: string
+                        example: ₹
+                      timezone:
+                        type: string
+                        example: Asia/Kolkata
+                      updated_at:
+                        type: string
+                        example: '2026-08-12T12:34:50.000000Z'
+      tags:
+        - Settings
+  /api/ticket-issuances:
+    get:
+      summary: 'List Ticket Book Issuances'
+      operationId: listTicketBookIssuances
+      description: 'Fetch physical ticket books issued to the authenticated conductor.'
+      parameters:
+        -
+          in: query
+          name: assignment_id
+          description: 'Optional trip assignment ID to scope issuances active on the trip date.'
+          example: 12
+          required: false
+          schema:
+            type: integer
+            description: 'Optional trip assignment ID to scope issuances active on the trip date.'
+            example: 12
+      responses:
+        401:
+          description: ''
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  success: false
+                  message: Unauthenticated.
+                  errors: null
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: Unauthenticated.
+                  errors:
+                    type: string
+                    example: null
+                    nullable: true
+      tags:
+        - 'Ticket Issuances'

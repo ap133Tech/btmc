@@ -32,8 +32,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 height: 96,
                 width: 96,
                 decoration: BoxDecoration(
-                  gradient: AppColors.accentGradient,
-                  borderRadius: BorderRadius.circular(28),
+                  borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
                       color: AppColors.accent.withValues(alpha: 0.35),
@@ -42,20 +41,31 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.directions_bus_rounded,
-                  color: Colors.white,
-                  size: 48,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/images/playstore-icon.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
               const Text(
-                'BTMS',
+                'NPBS',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 3,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'New Prem Bus Service',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 14,
+                  letterSpacing: 0.5,
                 ),
               ),
               const SizedBox(height: 32),

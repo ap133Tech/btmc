@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_header.dart';
@@ -17,6 +18,7 @@ class TicketIssuancesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isConductor = context.select<AuthBloc, bool>(
       (bloc) => bloc.state.isConductor,
     );
@@ -26,15 +28,15 @@ class TicketIssuancesScreen extends StatelessWidget {
         body: Column(
           children: [
             BrandHeader(
-              title: 'Ticket Issuances',
+              title: l10n.ticketIssuances,
               showBack: true,
               onBack: () => getIt<AppNavigator>().pop(),
             ),
-            const Expanded(
+            Expanded(
               child: EmptyStateView(
                 icon: Icons.lock_outline,
-                message: 'Access Denied',
-                description: 'Only conductors can view issued ticket books.',
+                message: l10n.accessDenied,
+                description: l10n.onlyConductorsViewTickets,
               ),
             ),
           ],
@@ -58,14 +60,16 @@ class _TicketsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       body: Column(
         children: [
           BrandHeader(
-            title: 'Ticket Issuances',
+            title: l10n.ticketIssuances,
             subtitle: assignmentId != null
-                ? 'Books for Assignment #$assignmentId'
-                : 'Ticket books issued to you',
+                ? '${l10n.booksForAssignment} #$assignmentId'
+                : l10n.ticketBooksIssued,
             showBack: true,
             onBack: () => getIt<AppNavigator>().pop(),
           ),
@@ -76,7 +80,9 @@ class _TicketsView extends StatelessWidget {
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.errorMessage ?? 'Something went wrong'),
+                    content: Text(
+                      state.errorMessage ?? l10n.somethingWentWrong,
+                    ),
                   ),
                 );
               },
@@ -87,10 +93,10 @@ class _TicketsView extends StatelessWidget {
                 if (state.issuances.isEmpty) {
                   return EmptyStateView(
                     icon: Icons.confirmation_number_outlined,
-                    message: 'No ticket books issued',
+                    message: l10n.noTicketBooks,
                     description: assignmentId != null
-                        ? 'No books found for this specific assignment.'
-                        : 'Issued ticket books will appear here.',
+                        ? l10n.noBooksFoundAssignment
+                        : l10n.issuedBooksAppearHere,
                   );
                 }
                 return RefreshIndicator(
@@ -122,7 +128,9 @@ class _IssuanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final book = issuance.ticketBook;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -147,23 +155,23 @@ class _IssuanceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Book ${book.bookNumber ?? 'N/A'}',
+                    '${l10n.book} ${book.bookNumber ?? 'N/A'}',
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Serials ${book.startSerial}–${book.endSerial} '
-                    '(${book.ticketCount} tickets)',
+                    '${l10n.serials} ${book.startSerial}–${book.endSerial} '
+                    '(${book.ticketCount} ${l10n.tickets.toLowerCase()})',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Assignment #${issuance.assignmentId ?? 'N/A'} • '
-                    '${issuance.issuedAt?.split('T').first ?? 'Pending'}',
+                    '${l10n.todaysAssignment} #${issuance.assignmentId ?? 'N/A'} • '
+                    '${issuance.issuedAt?.split('T').first ?? l10n.pending}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                     ),

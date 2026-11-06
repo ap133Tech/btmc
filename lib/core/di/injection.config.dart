@@ -54,7 +54,18 @@ import '../../features/finance/domain/repositories/finance_repository.dart'
 import '../../features/finance/domain/usecases/get_expense_types.dart' as _i475;
 import '../../features/finance/domain/usecases/submit_cash.dart' as _i187;
 import '../../features/finance/domain/usecases/submit_expense.dart' as _i612;
+import '../../features/finance/domain/usecases/update_cash.dart' as _i7;
+import '../../features/finance/domain/usecases/update_expense.dart' as _i1037;
 import '../../features/finance/presentation/bloc/finance_bloc.dart' as _i872;
+import '../../features/language/data/datasources/language_local_data_source.dart'
+    as _i654;
+import '../../features/language/data/repositories/language_repository_impl.dart'
+    as _i223;
+import '../../features/language/domain/repositories/language_repository.dart'
+    as _i974;
+import '../../features/language/domain/usecases/get_language.dart' as _i990;
+import '../../features/language/domain/usecases/set_language.dart' as _i199;
+import '../../features/language/presentation/bloc/language_cubit.dart' as _i816;
 import '../../features/leaves/data/datasources/leaves_remote_data_source.dart'
     as _i272;
 import '../../features/leaves/data/repositories/leaves_repository_impl.dart'
@@ -86,7 +97,12 @@ import '../../features/profile/data/repositories/profile_repository_impl.dart'
     as _i334;
 import '../../features/profile/domain/repositories/profile_repository.dart'
     as _i894;
+import '../../features/profile/domain/usecases/delete_profile_document.dart'
+    as _i479;
 import '../../features/profile/domain/usecases/get_profile.dart' as _i72;
+import '../../features/profile/domain/usecases/update_profile.dart' as _i78;
+import '../../features/profile/domain/usecases/upload_profile_document.dart'
+    as _i892;
 import '../../features/profile/presentation/bloc/profile_bloc.dart' as _i469;
 import '../../features/reports/data/datasources/reports_remote_data_source.dart'
     as _i673;
@@ -180,6 +196,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i673.ReportsRemoteDataSource>(
       () => _i673.ReportsRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
+    gh.factory<_i654.LanguageLocalDataSource>(
+      () => _i654.LanguageLocalDataSourceImpl(gh<_i223.PrefsStorage>()),
+    );
     gh.factory<_i272.LeavesRemoteDataSource>(
       () => _i272.LeavesRemoteDataSourceImpl(gh<_i361.Dio>()),
     );
@@ -197,6 +216,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i894.ProfileRepository>(
       () => _i334.ProfileRepositoryImpl(gh<_i847.ProfileRemoteDataSource>()),
+    );
+    gh.factory<_i974.LanguageRepository>(
+      () => _i223.LanguageRepositoryImpl(gh<_i654.LanguageLocalDataSource>()),
     );
     gh.factory<_i563.NotificationsRepository>(
       () => _i201.NotificationsRepositoryImpl(
@@ -236,8 +258,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i657.GetDailyCashReports>(
       () => _i657.GetDailyCashReports(gh<_i808.ReportsRepository>()),
     );
+    gh.factory<_i479.DeleteProfileDocument>(
+      () => _i479.DeleteProfileDocument(gh<_i894.ProfileRepository>()),
+    );
     gh.factory<_i72.GetProfile>(
       () => _i72.GetProfile(gh<_i894.ProfileRepository>()),
+    );
+    gh.factory<_i78.UpdateProfile>(
+      () => _i78.UpdateProfile(gh<_i894.ProfileRepository>()),
+    );
+    gh.factory<_i892.UploadProfileDocument>(
+      () => _i892.UploadProfileDocument(gh<_i894.ProfileRepository>()),
     );
     gh.factory<_i1041.GetAssignments>(
       () => _i1041.GetAssignments(gh<_i582.DutyRepository>()),
@@ -251,8 +282,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i553.GetTicketIssuances>(
       () => _i553.GetTicketIssuances(gh<_i1049.TicketsRepository>()),
     );
-    gh.factory<_i469.ProfileBloc>(
-      () => _i469.ProfileBloc(gh<_i72.GetProfile>()),
+    gh.factory<_i990.GetLanguage>(
+      () => _i990.GetLanguage(gh<_i974.LanguageRepository>()),
+    );
+    gh.factory<_i199.SetLanguage>(
+      () => _i199.SetLanguage(gh<_i974.LanguageRepository>()),
     );
     gh.factory<_i643.CheckAuthStatus>(
       () => _i643.CheckAuthStatus(gh<_i787.AuthRepository>()),
@@ -275,6 +309,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i612.SubmitExpense>(
       () => _i612.SubmitExpense(gh<_i137.FinanceRepository>()),
+    );
+    gh.factory<_i7.UpdateCash>(
+      () => _i7.UpdateCash(gh<_i137.FinanceRepository>()),
+    );
+    gh.factory<_i1037.UpdateExpense>(
+      () => _i1037.UpdateExpense(gh<_i137.FinanceRepository>()),
     );
     gh.factory<_i415.LeavesBloc>(
       () => _i415.LeavesBloc(gh<_i516.GetLeaves>(), gh<_i586.ApplyLeave>()),
@@ -306,17 +346,31 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i124.GetCachedRole>(),
       ),
     );
+    gh.factory<_i872.FinanceBloc>(
+      () => _i872.FinanceBloc(
+        gh<_i475.GetExpenseTypes>(),
+        gh<_i612.SubmitExpense>(),
+        gh<_i1037.UpdateExpense>(),
+        gh<_i187.SubmitCash>(),
+        gh<_i7.UpdateCash>(),
+      ),
+    );
+    gh.lazySingleton<_i816.LanguageCubit>(
+      () =>
+          _i816.LanguageCubit(gh<_i990.GetLanguage>(), gh<_i199.SetLanguage>()),
+    );
     gh.factory<_i554.ReportsBloc>(
       () => _i554.ReportsBloc(gh<_i657.GetDailyCashReports>()),
     );
     gh.factory<_i755.TicketsBloc>(
       () => _i755.TicketsBloc(gh<_i553.GetTicketIssuances>()),
     );
-    gh.factory<_i872.FinanceBloc>(
-      () => _i872.FinanceBloc(
-        gh<_i475.GetExpenseTypes>(),
-        gh<_i612.SubmitExpense>(),
-        gh<_i187.SubmitCash>(),
+    gh.factory<_i469.ProfileBloc>(
+      () => _i469.ProfileBloc(
+        gh<_i72.GetProfile>(),
+        gh<_i78.UpdateProfile>(),
+        gh<_i479.DeleteProfileDocument>(),
+        gh<_i892.UploadProfileDocument>(),
       ),
     );
     return this;

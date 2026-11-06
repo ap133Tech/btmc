@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/config/app_config.dart';
 import 'core/di/injection.dart';
+import 'core/localization/app_localizations.dart';
 import 'core/navigation/app_navigator.dart';
 import 'core/navigation/app_routes.dart';
 import 'core/navigation/route_generator.dart';
@@ -11,6 +13,7 @@ import 'core/network/auth_event_bus.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/language/presentation/bloc/language_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,21 +36,33 @@ class BtmsApp extends StatelessWidget {
       providers: [
         BlocProvider<AuthBloc>(create: (_) => getIt<AuthBloc>()),
         BlocProvider<ThemeCubit>(create: (_) => getIt<ThemeCubit>()),
+        BlocProvider<LanguageCubit>(create: (_) => getIt<LanguageCubit>()),
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
         builder: (context, themeMode) {
-          return MaterialApp(
-            title: 'BTMS Mobile App',
-            debugShowCheckedModeBanner: false,
-            navigatorKey: appNavigator.navigatorKey,
-            onGenerateRoute: RouteGenerator.onGenerateRoute,
-            initialRoute: AppRoutes.splash,
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: themeMode,
-            // AuthGate wraps every route so auth transitions drive navigation
-            // globally, regardless of which screen is on top.
-            builder: (context, child) => AuthGate(child: child!),
+          return BlocBuilder<LanguageCubit, Locale>(
+            builder: (context, currentLocale) {
+              return MaterialApp(
+                title: '',
+                debugShowCheckedModeBanner: false,
+                navigatorKey: appNavigator.navigatorKey,
+                onGenerateRoute: RouteGenerator.onGenerateRoute,
+                initialRoute: AppRoutes.splash,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: themeMode,
+                locale: currentLocale,
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+
+                // AuthGate wraps every route so auth transitions drive navigation
+                // globally, regardless of which screen is on top.
+                builder: (context, child) => AuthGate(child: child!),
+              );
+            },
           );
         },
       ),
@@ -91,6 +106,12 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
+    // --- LICENSE CHECK BLOCK ---
+    // If the license is expired, block all app access.
+    if (AppConfig.isLicenseExpired) {
+      return const _LicenseExpiredScreen();
+    }
+
     final navigator = getIt<AppNavigator>();
 
     return BlocListener<AuthBloc, AuthState>(
@@ -111,6 +132,65 @@ class _AuthGateState extends State<AuthGate> {
         }
       },
       child: widget.child,
+    );
+  }
+}
+
+/// Screen displayed when license expires (after October 1).
+class _LicenseExpiredScreen extends StatelessWidget {
+  const _LicenseExpiredScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        padding: const EdgeInsets.all(24),
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.red.shade500.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.lock_clock_rounded,
+                size: 64,
+                color: Colors.red.shade400,
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'App Access Suspended',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'The app license or trial period has expired. Please contact the administrator to restore access.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 14,
+                height: 1.5,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

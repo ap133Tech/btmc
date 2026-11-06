@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_header.dart';
 import '../../../../shared/widgets/state_views.dart';
@@ -15,10 +15,7 @@ class LeavesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<LeavesBloc>(
-      create: (_) => getIt<LeavesBloc>()..add(const LeavesRequested()),
-      child: const _LeavesView(),
-    );
+    return const _LeavesView();
   }
 }
 
@@ -27,18 +24,17 @@ class _LeavesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showApplyLeaveSheet(context),
         icon: const Icon(Icons.add),
-        label: const Text('Apply Leave'),
+        label: Text(l10n.applyLeave),
       ),
       body: Column(
         children: [
-          const BrandHeader(
-            title: 'My Leaves',
-            subtitle: 'Track your leave requests',
-          ),
+          BrandHeader(title: l10n.myLeaves, subtitle: l10n.trackLeaveRequests),
           Expanded(
             child: BlocConsumer<LeavesBloc, LeavesState>(
               listenWhen: (p, c) =>
@@ -46,7 +42,9 @@ class _LeavesView extends StatelessWidget {
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.errorMessage ?? 'Something went wrong'),
+                    content: Text(
+                      state.errorMessage ?? l10n.somethingWentWrong,
+                    ),
                   ),
                 );
               },
@@ -55,10 +53,10 @@ class _LeavesView extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state.leaves.isEmpty) {
-                  return const EmptyStateView(
+                  return EmptyStateView(
                     icon: Icons.beach_access,
-                    message: 'No leave requests yet',
-                    description: 'Your leave applications will show up here.',
+                    message: l10n.noLeaveRequests,
+                    description: l10n.leaveApplicationsAppearHere,
                   );
                 }
                 return RefreshIndicator(
@@ -126,15 +124,18 @@ class _LeaveTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+
     final (label, color) = switch (leave.status) {
-      LeaveStatus.pending => ('Pending', AppColors.warning),
-      LeaveStatus.approved => ('Approved', AppColors.success),
-      LeaveStatus.rejected => ('Rejected', AppColors.danger),
-      LeaveStatus.unknown => ('Unknown', AppColors.neutral),
+      LeaveStatus.pending => (l10n.pending, AppColors.warning),
+      LeaveStatus.approved => (l10n.approved, AppColors.success),
+      LeaveStatus.rejected => (l10n.rejected, AppColors.danger),
+      LeaveStatus.unknown => (l10n.unknownStatus, AppColors.neutral),
     };
 
     final isEmergency = leave.isEmergency;
-    final typeLabel = leave.typeLabel ?? (isEmergency ? 'Emergency' : 'Normal');
+    final typeLabel =
+        leave.typeLabel ?? (isEmergency ? l10n.emergencyLeave : l10n.normal);
 
     return Card(
       elevation: 0,
@@ -200,7 +201,7 @@ class _LeaveTile extends StatelessWidget {
                 const SizedBox(width: 8),
                 if (leave.documents.isNotEmpty)
                   _InfoBadge(
-                    label: '${leave.documents.length} Docs',
+                    label: '${leave.documents.length} ${l10n.docs}',
                     color: AppColors.neutral,
                     icon: Icons.attach_file,
                   ),
@@ -208,7 +209,7 @@ class _LeaveTile extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Reason:',
+              '${l10n.reason}:',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 fontWeight: FontWeight.bold,

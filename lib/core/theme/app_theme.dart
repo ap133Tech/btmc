@@ -62,7 +62,9 @@ abstract class AppTheme {
       // is a different type from material_ui's TextTheme after the 3.44 split.
       // Apply the Inter font family to material_ui's base theme instead of using
       // GoogleFonts.interTextTheme (which returns the incompatible type).
-      textTheme: baseTextTheme.apply(fontFamily: GoogleFonts.inter().fontFamily),
+      textTheme: baseTextTheme.apply(
+        fontFamily: GoogleFonts.inter().fontFamily,
+      ),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
@@ -133,10 +135,7 @@ abstract class AppTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 8,
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.fixed),
       chipTheme: ChipThemeData(
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

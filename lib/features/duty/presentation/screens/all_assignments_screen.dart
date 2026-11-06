@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/domain/pagination_meta.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../shared/widgets/brand_header.dart';
 import '../../../../shared/widgets/state_views.dart';
@@ -33,6 +34,22 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
     super.dispose();
   }
 
+  AssignmentParams _getParamsForTab(int index) {
+    return switch (index) {
+      0 => const AssignmentParams(scope: 'upcoming'),
+      1 => const AssignmentParams(scope: 'past', status: 'completed'),
+      _ => const AssignmentParams(scope: 'past'),
+    };
+  }
+
+  AssignmentCardMode _getCardModeForTab(int index) {
+    return switch (index) {
+      0 => AssignmentCardMode.upcoming,
+      1 => AssignmentCardMode.completed,
+      _ => AssignmentCardMode.past,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<DutyBloc>(
@@ -40,12 +57,13 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
         ..add(const DutyRequested(params: AssignmentParams(scope: 'upcoming'))),
       child: Builder(
         builder: (context) {
+          final l10n = context.l10n;
           return Scaffold(
             body: Column(
               children: [
                 BrandHeader(
-                  title: 'All Assignments',
-                  subtitle: 'View your duty history & upcoming trips',
+                  title: l10n.allAssignments,
+                  subtitle: l10n.viewDutyHistory,
                   showBack: true,
                   onBack: () => getIt<AppNavigator>().pop(),
                   actions: [
@@ -56,7 +74,7 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                           context: context,
                           firstDate: DateTime(2024),
                           lastDate: DateTime(2027),
-                          helpText: 'MONTHLY VIEW RANGE',
+                          helpText: l10n.monthlyViewRange,
                         );
                         if (range != null && context.mounted) {
                           context.read<DutyBloc>().add(
@@ -79,19 +97,14 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                 TabBar(
                   controller: _tabController,
                   onTap: (index) {
-                    final scope = switch (index) {
-                      0 => 'upcoming',
-                      1 => 'past',
-                      _ => 'all',
-                    };
                     context.read<DutyBloc>().add(
-                      DutyRequested(params: AssignmentParams(scope: scope)),
+                      DutyRequested(params: _getParamsForTab(index)),
                     );
                   },
-                  tabs: const [
-                    Tab(text: 'Upcoming'),
-                    Tab(text: 'Past'),
-                    Tab(text: 'All'),
+                  tabs: [
+                    Tab(text: l10n.upcoming),
+                    Tab(text: l10n.completed),
+                    Tab(text: l10n.past),
                   ],
                 ),
                 Expanded(
@@ -103,7 +116,7 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            state.errorMessage ?? 'Something went wrong',
+                            state.errorMessage ?? l10n.somethingWentWrong,
                           ),
                         ),
                       );
@@ -117,16 +130,11 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                           state.assignments.isEmpty) {
                         return ErrorStateView(
                           message:
-                              state.errorMessage ?? 'Failed to load duties',
+                              state.errorMessage ?? l10n.failedToLoadDuties,
                           onRetry: () {
-                            final scope = switch (_tabController.index) {
-                              0 => 'upcoming',
-                              1 => 'past',
-                              _ => 'all',
-                            };
                             context.read<DutyBloc>().add(
                               DutyRequested(
-                                params: AssignmentParams(scope: scope),
+                                params: _getParamsForTab(_tabController.index),
                               ),
                             );
                           },
@@ -137,31 +145,32 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                         return EmptyStateView(
                           icon: Icons.event_busy,
                           message: switch (_tabController.index) {
-                            0 => 'No upcoming duties',
-                            1 => 'No past duties',
-                            _ => 'No duties assigned yet',
+                            0 => l10n.noUpcomingDutiesTab,
+                            1 => l10n.noPastDuties,
+                            _ => l10n.noDutiesAssigned,
                           },
                           description: switch (_tabController.index) {
-                            0 => 'Your upcoming trips will appear here.',
-                            1 => 'Your duty history will appear here.',
-                            _ => 'Your assigned trips will appear here.',
+                            0 => l10n.upcomingTripsAppearHere,
+                            1 => l10n.dutyHistoryAppearHere,
+                            _ => l10n.assignedTripsAppearHere,
                           },
                         );
                       }
+
+                      final currentCardMode = _getCardModeForTab(
+                        _tabController.index,
+                      );
 
                       return Column(
                         children: [
                           Expanded(
                             child: RefreshIndicator(
                               onRefresh: () async {
-                                final scope = switch (_tabController.index) {
-                                  0 => 'upcoming',
-                                  1 => 'past',
-                                  _ => 'all',
-                                };
                                 context.read<DutyBloc>().add(
                                   DutyRequested(
-                                    params: AssignmentParams(scope: scope),
+                                    params: _getParamsForTab(
+                                      _tabController.index,
+                                    ),
                                   ),
                                 );
                               },
@@ -170,6 +179,7 @@ class _AllAssignmentsScreenState extends State<AllAssignmentsScreen>
                                 itemCount: state.assignments.length,
                                 itemBuilder: (context, index) => AssignmentCard(
                                   assignment: state.assignments[index],
+                                  mode: currentCardMode,
                                 ),
                               ),
                             ),

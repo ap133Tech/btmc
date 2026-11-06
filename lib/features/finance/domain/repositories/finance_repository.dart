@@ -1,5 +1,3 @@
-// lib/features/finance/domain/repositories/finance_repository.dart
-
 import '../../../../core/domain/denomination.dart';
 import '../../../../core/typedefs/result.dart';
 import '../entities/cash_collection.dart';
@@ -18,9 +16,24 @@ abstract class FinanceRepository {
     String? receiptPath,
   });
 
+  ResultFuture<Expense> updateExpense({
+    required int id,
+    required int expenseTypeId,
+    required double amount,
+    String? description,
+    String? receiptPath,
+  });
+
   ResultFuture<CashCollection> submitCash({
     required int assignmentId,
     required double amount,
     List<Denomination>? denominations,
+  });
+
+  ResultFuture<CashCollection> updateCash({
+    required int id,
+    required double amount,
+    List<Denomination>? denominations,
+    String? notes,
   });
 }

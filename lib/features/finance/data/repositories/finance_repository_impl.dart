@@ -1,5 +1,3 @@
-// lib/features/finance/data/repositories/finance_repository_impl.dart
-
 import 'package:injectable/injectable.dart';
 import 'package:multiple_result/multiple_result.dart';
 
@@ -50,6 +48,27 @@ class FinanceRepositoryImpl implements FinanceRepository {
   }
 
   @override
+  ResultFuture<Expense> updateExpense({
+    required int id,
+    required int expenseTypeId,
+    required double amount,
+    String? description,
+    String? receiptPath,
+  }) async {
+    try {
+      final expense = await _remote.updateExpense(id, {
+        'expense_type_id': expenseTypeId,
+        'amount': amount,
+        'description': description,
+        'receipt_path': receiptPath,
+      });
+      return Success(expense);
+    } catch (e) {
+      return Error(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
   ResultFuture<CashCollection> submitCash({
     required int assignmentId,
     required double amount,
@@ -59,8 +78,26 @@ class FinanceRepositoryImpl implements FinanceRepository {
       final cash = await _remote.submitCash({
         'assignment_id': assignmentId,
         'amount': amount,
-        // v1.2.0: array of {denomination, count} objects.
         'denominations': denominations?.map((d) => d.toJson()).toList(),
+      });
+      return Success(cash);
+    } catch (e) {
+      return Error(mapExceptionToFailure(e));
+    }
+  }
+
+  @override
+  ResultFuture<CashCollection> updateCash({
+    required int id,
+    required double amount,
+    List<Denomination>? denominations,
+    String? notes,
+  }) async {
+    try {
+      final cash = await _remote.updateCash(id, {
+        'amount': amount,
+        'denominations': denominations?.map((d) => d.toJson()).toList(),
+        'notes': notes,
       });
       return Success(cash);
     } catch (e) {

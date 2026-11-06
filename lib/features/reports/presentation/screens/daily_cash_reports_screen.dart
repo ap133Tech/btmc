@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_header.dart';
@@ -26,12 +27,14 @@ class _ReportsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       body: Column(
         children: [
           BrandHeader(
-            title: 'Daily Cash Reports',
-            subtitle: 'Collection & deposit summary',
+            title: l10n.dailyCashReports,
+            subtitle: l10n.collectionDepositSummary,
             showBack: true,
             onBack: () => getIt<AppNavigator>().pop(),
           ),
@@ -42,7 +45,9 @@ class _ReportsView extends StatelessWidget {
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.errorMessage ?? 'Something went wrong'),
+                    content: Text(
+                      state.errorMessage ?? l10n.somethingWentWrong,
+                    ),
                   ),
                 );
               },
@@ -51,10 +56,10 @@ class _ReportsView extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state.reports.isEmpty) {
-                  return const EmptyStateView(
+                  return EmptyStateView(
                     icon: Icons.summarize_outlined,
-                    message: 'No cash reports yet',
-                    description: 'Submitted cash reports will appear here.',
+                    message: l10n.noCashReportsYet,
+                    description: l10n.submittedCashReportsAppearHere,
                   );
                 }
                 return RefreshIndicator(
@@ -85,6 +90,8 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -96,8 +103,8 @@ class _ReportCard extends StatelessWidget {
               children: [
                 Text(
                   report.assignmentId != null
-                      ? 'Assignment #${report.assignmentId}'
-                      : 'Daily Report',
+                      ? '${l10n.todaysAssignment} #${report.assignmentId}'
+                      : l10n.dailyReport,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -117,32 +124,32 @@ class _ReportCard extends StatelessWidget {
             const Divider(height: 24),
             if (report.busesOperated != null) ...[
               _AmountRow(
-                label: 'Buses Operated',
+                label: l10n.busesOperated,
                 value: report.busesOperated!.toDouble(),
                 isCurrency: false,
               ),
               const SizedBox(height: 6),
             ],
             _AmountRow(
-              label: 'Gross Collection',
+              label: l10n.grossCollection,
               value: report.totalCollection,
             ),
             const SizedBox(height: 6),
-            _AmountRow(label: 'Total Expenses', value: report.totalExpense),
+            _AmountRow(label: l10n.totalExpenses, value: report.totalExpense),
             if (report.srtTax != null) ...[
               const SizedBox(height: 6),
-              _AmountRow(label: 'SRT Tax', value: report.srtTax!),
+              _AmountRow(label: l10n.srtTax, value: report.srtTax!),
             ],
             const Divider(height: 24),
             _AmountRow(
-              label: 'Net Balance',
+              label: l10n.netBalance,
               value: report.netCash,
               highlight: true,
             ),
             if (report.denominations.isNotEmpty) ...[
               const Divider(height: 32),
               Text(
-                'Denomination Breakdown',
+                l10n.denominationBreakdown,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                   fontWeight: FontWeight.bold,
@@ -197,7 +204,7 @@ class _ReportCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Denomination mismatch',
+                    l10n.denominationMismatch,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppColors.warning,
                     ),

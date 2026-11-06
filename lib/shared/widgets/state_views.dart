@@ -1,7 +1,6 @@
-// lib/shared/widgets/state_views.dart
-
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/localization/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 
 /// Centered placeholder shown when a list has no data.
@@ -66,14 +65,18 @@ class ErrorStateView extends StatelessWidget {
     super.key,
     required this.message,
     required this.onRetry,
+    this.retryLabel,
   });
 
   final String message;
   final VoidCallback onRetry;
+  final String? retryLabel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -103,7 +106,7 @@ class ErrorStateView extends StatelessWidget {
             FilledButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(retryLabel ?? l10n.retry),
             ),
           ],
         ),

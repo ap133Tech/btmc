@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/language_dialog.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/navigation/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_header.dart';
 import '../../../../shared/widgets/status_pill.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../duty/domain/entities/assignment.dart';
 import '../../../duty/domain/usecases/assignment_params.dart';
 import '../../../duty/presentation/bloc/duty_bloc.dart';
@@ -19,24 +20,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<DutyBloc>(
-          create: (_) => getIt<DutyBloc>()
-            ..add(
-              const DutyRequested(params: AssignmentParams(scope: 'upcoming')),
-            ),
-        ),
-        BlocProvider<ProfileBloc>(
-          create: (_) => getIt<ProfileBloc>()..add(const ProfileRequested()),
-        ),
-        BlocProvider<NotificationsBloc>(
-          create: (_) =>
-              getIt<NotificationsBloc>()..add(const NotificationsRequested()),
-        ),
-      ],
-      child: const _HomeView(),
-    );
+    return const _HomeView();
   }
 }
 
@@ -47,10 +31,10 @@ class _HomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
-    // Watch profile & auth state
+    // Watch profile state
     final profileState = context.watch<ProfileBloc>().state;
-    final authState = context.watch<AuthBloc>().state;
 
     final profile = profileState.profile;
     final userName = profile?.name ?? 'BTMS Crew';
@@ -58,7 +42,6 @@ class _HomeView extends StatelessWidget {
     final staffId = profile?.id != null
         ? 'ID-${profile!.id.toString().padLeft(3, '0')}'
         : 'ID-000';
-    final isConductor = authState.isConductor;
 
     final textPrimary = isDark ? Colors.white : theme.colorScheme.onSurface;
     final textSecondary = isDark
@@ -76,6 +59,10 @@ class _HomeView extends StatelessWidget {
                 title: userName,
                 subtitle: '$userRole • $staffId',
                 actions: [
+                  HeaderIconButton(
+                    icon: Icons.translate,
+                    onTap: () => showLanguageDialog(context),
+                  ),
                   IconButton(
                     onPressed: () async {
                       await getIt<AppNavigator>().push(AppRoutes.notifications);
@@ -142,7 +129,7 @@ class _HomeView extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
                       Text(
-                        'GOOD MORNING, FIELD STAFF',
+                        l10n.goodMorningFieldStaff,
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: textSecondary,
                           letterSpacing: 1.2,
@@ -161,14 +148,13 @@ class _HomeView extends StatelessWidget {
                         _TodayAssignmentCard(
                           assignment: todayAssignment,
                           isDark: isDark,
-                          isConductor: isConductor,
                         ),
                       const SizedBox(height: 32),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'UPCOMING DUTIES',
+                            l10n.upcomingDuties,
                             style: TextStyle(
                               color: textSecondary,
                               fontWeight: FontWeight.bold,
@@ -180,28 +166,25 @@ class _HomeView extends StatelessWidget {
                             onPressed: () => getIt<AppNavigator>().push(
                               AppRoutes.allAssignments,
                             ),
-                            child: const Text('See More'),
+                            child: Text(l10n.seeMore),
                           ),
                         ],
                       ),
                       const SizedBox(height: 16),
                       if (otherUpcoming.isEmpty)
-                        const Center(
+                        Center(
                           child: Padding(
-                            padding: EdgeInsets.all(24.0),
+                            padding: const EdgeInsets.all(24.0),
                             child: Text(
-                              'No other upcoming duties',
-                              style: TextStyle(color: Colors.grey),
+                              l10n.noUpcomingDuties,
+                              style: const TextStyle(color: Colors.grey),
                             ),
                           ),
                         )
                       else
                         ...otherUpcoming.map(
-                          (a) => _DutySummaryCard(
-                            assignment: a,
-                            isDark: isDark,
-                            isConductor: isConductor,
-                          ),
+                          (a) =>
+                              _DutySummaryCard(assignment: a, isDark: isDark),
                         ),
                     ],
                   ),
@@ -216,19 +199,15 @@ class _HomeView extends StatelessWidget {
 }
 
 class _TodayAssignmentCard extends StatelessWidget {
-  const _TodayAssignmentCard({
-    required this.assignment,
-    required this.isDark,
-    required this.isConductor,
-  });
+  const _TodayAssignmentCard({required this.assignment, required this.isDark});
 
   final Assignment assignment;
   final bool isDark;
-  final bool isConductor;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final textPrimary = isDark ? Colors.white : theme.colorScheme.onSurface;
     final textSecondary = isDark
         ? Colors.white70
@@ -271,9 +250,9 @@ class _TodayAssignmentCard extends StatelessWidget {
                   color: AppColors.indigo.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'TODAY\'S ASSIGNMENT',
-                  style: TextStyle(
+                child: Text(
+                  l10n.todaysAssignment,
+                  style: const TextStyle(
                     color: AppColors.indigo,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -281,7 +260,7 @@ class _TodayAssignmentCard extends StatelessWidget {
                 ),
               ),
               StatusPill(
-                label: 'SCHEDULED',
+                label: l10n.scheduled,
                 color: isDark
                     ? Colors.white.withValues(alpha: 0.1)
                     : Colors.grey.shade200,
@@ -291,22 +270,22 @@ class _TodayAssignmentCard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           _DetailRow(
-            label: 'Bus Registration:',
+            label: l10n.busRegistration,
             value: assignment.bus.registrationNumber,
             isDark: isDark,
           ),
           _DetailRow(
-            label: 'Scheduled Route:',
+            label: l10n.scheduledRoute,
             value: assignment.route.name,
             isDark: isDark,
           ),
           _DetailRow(
-            label: 'Total KM Index:',
-            value: '${assignment.route.totalKm} Total KM',
+            label: l10n.totalKmIndex,
+            value: '${assignment.route.totalKm} ${l10n.totalKm}',
             isDark: isDark,
           ),
           _DetailRow(
-            label: 'Peer Partner:',
+            label: l10n.peerPartner,
             value: assignment.conductorName ?? assignment.driverName ?? 'TBD',
             valueColor: AppColors.indigo,
             isDark: isDark,
@@ -337,7 +316,7 @@ class _TodayAssignmentCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'TIMELINE',
+                        l10n.timeline,
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: textPrimary,
                           fontWeight: FontWeight.bold,
@@ -352,27 +331,30 @@ class _TodayAssignmentCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     final now = DateTime.now();
                     final today = DateTime(now.year, now.month, now.day);
                     try {
                       final assignDate = DateTime.parse(assignment.date);
                       if (assignDate.isAfter(today)) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Expenses can only be submitted on or after the duty date.',
-                            ),
-                          ),
+                          SnackBar(content: Text(l10n.expenseDateWarning)),
                         );
                         return;
                       }
                     } catch (_) {}
 
-                    getIt<AppNavigator>().push(
+                    await getIt<AppNavigator>().push(
                       AppRoutes.submitExpense,
                       arguments: assignment,
                     );
+                    if (context.mounted) {
+                      context.read<DutyBloc>().add(
+                        const DutyRequested(
+                          params: AssignmentParams(scope: 'upcoming'),
+                        ),
+                      );
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.indigo,
@@ -382,51 +364,58 @@ class _TodayAssignmentCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'EXPENSE',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Text(
+                    l10n.expense,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
             ],
           ),
-          if (isConductor) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => getIt<AppNavigator>().push(
-                      AppRoutes.ticketIssuances,
-                      arguments: assignment.id,
-                    ),
-                    icon: const Icon(
-                      Icons.confirmation_number_outlined,
-                      size: 18,
-                    ),
-                    label: const Text(
-                      'TICKETS',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => getIt<AppNavigator>().push(
+                    AppRoutes.ticketIssuances,
+                    arguments: assignment.id,
+                  ),
+                  icon: const Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    l10n.tickets,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => getIt<AppNavigator>().push(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await getIt<AppNavigator>().push(
                       AppRoutes.submitCash,
-                      arguments: assignment.id,
-                    ),
-                    icon: const Icon(Icons.attach_money, size: 18),
-                    label: const Text(
-                      'CASH BOX',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                      arguments: assignment,
+                    );
+                    if (context.mounted) {
+                      context.read<DutyBloc>().add(
+                        const DutyRequested(
+                          params: AssignmentParams(scope: 'upcoming'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.attach_money, size: 18),
+                  label: Text(
+                    l10n.cashBox,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -434,17 +423,15 @@ class _TodayAssignmentCard extends StatelessWidget {
 }
 
 class _DutySummaryCard extends StatelessWidget {
-  const _DutySummaryCard({
-    required this.assignment,
-    required this.isDark,
-    required this.isConductor,
-  });
+  const _DutySummaryCard({required this.assignment, required this.isDark});
+
   final Assignment assignment;
   final bool isDark;
-  final bool isConductor;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -470,52 +457,62 @@ class _DutySummaryCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                if (isConductor) ...[
-                  TextButton.icon(
-                    onPressed: () => getIt<AppNavigator>().push(
-                      AppRoutes.ticketIssuances,
-                      arguments: assignment.id,
-                    ),
-                    icon: const Icon(
-                      Icons.confirmation_number_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('TICKETS'),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => getIt<AppNavigator>().push(
-                      AppRoutes.submitCash,
-                      arguments: assignment.id,
-                    ),
-                    icon: const Icon(Icons.attach_money, size: 18),
-                    label: const Text('CASH'),
-                  ),
-                ],
                 TextButton.icon(
-                  onPressed: () {
+                  onPressed: () => getIt<AppNavigator>().push(
+                    AppRoutes.ticketIssuances,
+                    arguments: assignment.id,
+                  ),
+                  icon: const Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 18,
+                  ),
+                  label: Text(l10n.tickets),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    await getIt<AppNavigator>().push(
+                      AppRoutes.submitCash,
+                      arguments: assignment,
+                    );
+                    if (context.mounted) {
+                      context.read<DutyBloc>().add(
+                        const DutyRequested(
+                          params: AssignmentParams(scope: 'upcoming'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.attach_money, size: 18),
+                  label: Text(l10n.cash),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
                     final now = DateTime.now();
                     final today = DateTime(now.year, now.month, now.day);
                     try {
                       final assignDate = DateTime.parse(assignment.date);
                       if (assignDate.isAfter(today)) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Expenses can only be submitted on or after the duty date.',
-                            ),
-                          ),
+                          SnackBar(content: Text(l10n.expenseDateWarning)),
                         );
                         return;
                       }
                     } catch (_) {}
 
-                    getIt<AppNavigator>().push(
+                    await getIt<AppNavigator>().push(
                       AppRoutes.submitExpense,
                       arguments: assignment,
                     );
+                    if (context.mounted) {
+                      context.read<DutyBloc>().add(
+                        const DutyRequested(
+                          params: AssignmentParams(scope: 'upcoming'),
+                        ),
+                      );
+                    }
                   },
                   icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: const Text('EXPENSE'),
+                  label: Text(l10n.expense),
                 ),
               ],
             ),

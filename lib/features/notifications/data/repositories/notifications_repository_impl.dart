@@ -6,7 +6,6 @@ import 'package:multiple_result/multiple_result.dart';
 import '../../../../core/error/failure_mapper.dart';
 import '../../../../core/typedefs/result.dart';
 import '../../domain/entities/notification_feed.dart';
-import '../../domain/entities/notification_item.dart';
 import '../../domain/repositories/notifications_repository.dart';
 import '../datasources/notifications_remote_data_source.dart';
 

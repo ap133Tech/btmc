@@ -52,10 +52,14 @@ class RouteGenerator {
       case AppRoutes.allAssignments:
         return _page(const AllAssignmentsScreen(), settings);
       case AppRoutes.submitCash:
-        return _page(
-          SubmitCashScreen(assignmentId: settings.arguments as int?),
-          settings,
-        );
+        final args = settings.arguments;
+        if (args is Assignment) {
+          return _page(
+            SubmitCashScreen(assignment: args, assignmentId: args.id),
+            settings,
+          );
+        }
+        return _page(SubmitCashScreen(assignmentId: args as int?), settings);
       case AppRoutes.dailyCashReports:
         return _page(const DailyCashReportsScreen(), settings);
       case AppRoutes.ticketIssuances:

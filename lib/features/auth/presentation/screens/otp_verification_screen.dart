@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -51,7 +52,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
+      appBar: PreferredSize(preferredSize: Size.zero, child: SizedBox.shrink()),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.brandGradient),
         child: SafeArea(
@@ -63,7 +67,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: Colors.red.shade600,
-                    content: Text(state.errorMessage ?? 'Verification failed'),
+                    content: Text(
+                      state.errorMessage ?? l10n.verificationFailed,
+                    ),
                   ),
                 );
               }
@@ -124,6 +130,8 @@ class _OtpHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Column(
       children: [
         Container(
@@ -140,9 +148,9 @@ class _OtpHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const Text(
-          'Verify OTP',
-          style: TextStyle(
+        Text(
+          l10n.otpVerification,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -172,6 +180,7 @@ class _OtpCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -190,7 +199,7 @@ class _OtpCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Enter verification code',
+            l10n.enterVerificationCode,
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -207,7 +216,7 @@ class _OtpCard extends StatelessWidget {
                 fontSize: 13,
               ),
               children: [
-                const TextSpan(text: 'Code sent to '),
+                TextSpan(text: '${l10n.codeSentTo} '),
                 TextSpan(
                   text: '+91 $mobileNumber',
                   style: TextStyle(
@@ -262,7 +271,7 @@ class _OtpCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           PrimaryButton(
-            label: 'Verify & Login',
+            label: l10n.verifyAndLogin,
             enabled: isValid && !isLoading,
             isLoading: isLoading,
             onPressed: onSubmit,

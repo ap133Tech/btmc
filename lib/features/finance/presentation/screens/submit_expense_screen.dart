@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../shared/widgets/brand_header.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -41,18 +42,13 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
 
   // Track all claims including fixed and custom
   final List<_ExpenseClaim> _claims = [];
+  bool _hasInitializedClaims = false;
 
   // For the "Add Custom Category" section state
   ExpenseType? _newCategoryType;
   final _newCategoryAmountController = TextEditingController();
   final _newCategoryDescriptionController = TextEditingController();
   XFile? _newCategoryReceipt;
-
-  @override
-  void initState() {
-    super.initState();
-    // Pre-populate will happen when types are loaded in BlocBuilder
-  }
 
   @override
   void dispose() {
@@ -62,6 +58,45 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
     _newCategoryAmountController.dispose();
     _newCategoryDescriptionController.dispose();
     super.dispose();
+  }
+
+  void _initClaims(List<ExpenseType> availableTypes) {
+    if (_hasInitializedClaims || availableTypes.isEmpty) return;
+    _hasInitializedClaims = true;
+
+    final existingExpenses = widget.assignment?.expenses ?? [];
+    if (existingExpenses.isNotEmpty) {
+      for (final expense in existingExpenses) {
+        ExpenseType? matchedType;
+        try {
+          matchedType = availableTypes.firstWhere(
+            (t) => t.id == expense.expenseTypeId,
+          );
+        } catch (_) {
+          matchedType = ExpenseType(
+            id: expense.expenseTypeId,
+            name:
+                expense.expenseTypeName ?? 'Expense #${expense.expenseTypeId}',
+          );
+        }
+
+        _claims.add(
+          _ExpenseClaim(
+            id: expense.id,
+            type: matchedType,
+            isCustom: false,
+            initialAmount: expense.amount.toStringAsFixed(0),
+            initialDescription: expense.description ?? '',
+          ),
+        );
+      }
+    } else {
+      // By default, create a row for the top 5 important expense categories
+      // so the user can directly enter amounts without pressing "Add" repeatedly.
+      for (final type in availableTypes.take(5)) {
+        _claims.add(_ExpenseClaim(type: type, isCustom: false));
+      }
+    }
   }
 
   Future<void> _pickImage(bool isNewSection, {int? index}) async {
@@ -111,7 +146,7 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
   }
 
   void _submit() {
-    // Only submit rows that have an amount
+    // Only submit rows that have a valid amount > 0
     final activeClaims = _claims
         .where(
           (c) =>
@@ -123,26 +158,38 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
 
     if (activeClaims.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter at least one expense amount'),
-        ),
+        SnackBar(content: Text(context.l10n.pleaseEnterAtLeastOneExpense)),
       );
       return;
     }
 
     final bloc = context.read<FinanceBloc>();
     for (final claim in activeClaims) {
-      bloc.add(
-        ExpenseSubmitted(
-          assignmentId: widget.assignment?.id ?? 0,
-          expenseTypeId: claim.type!.id,
-          amount: double.parse(claim.amountController.text.trim()),
-          description: claim.descriptionController.text.trim().isEmpty
-              ? null
-              : claim.descriptionController.text.trim(),
-          receiptPath: claim.receipt?.path,
-        ),
-      );
+      if (claim.id != null) {
+        bloc.add(
+          ExpenseUpdated(
+            id: claim.id!,
+            expenseTypeId: claim.type!.id,
+            amount: double.parse(claim.amountController.text.trim()),
+            description: claim.descriptionController.text.trim().isEmpty
+                ? null
+                : claim.descriptionController.text.trim(),
+            receiptPath: claim.receipt?.path,
+          ),
+        );
+      } else {
+        bloc.add(
+          ExpenseSubmitted(
+            assignmentId: widget.assignment?.id ?? 0,
+            expenseTypeId: claim.type!.id,
+            amount: double.parse(claim.amountController.text.trim()),
+            description: claim.descriptionController.text.trim().isEmpty
+                ? null
+                : claim.descriptionController.text.trim(),
+            receiptPath: claim.receipt?.path,
+          ),
+        );
+      }
     }
   }
 
@@ -151,6 +198,7 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     // Custom background colors for a modern look
     final backgroundColor = isDark
@@ -171,12 +219,12 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BrandHeader(
-            title: 'File Out-of-Pocket Expense',
+            title: l10n.fileOutOfPocketExpense,
             subtitle: widget.assignment != null
                 ? '${widget.assignment?.route.name ?? "No Route"} • ${widget.assignment?.driverName ?? "No Driver"}'
                 : null,
             showBack: true,
-            onBack: () => getIt<AppNavigator>().pop(),
+            onBack: () => getIt<AppNavigator>().pop(true),
           ),
           Expanded(
             child: BlocListener<FinanceBloc, FinanceState>(
@@ -187,27 +235,21 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
                     SnackBar(
                       content: Text(
                         state.successMessage ??
-                            'Expense submitted successfully',
+                            l10n.expenseSubmittedSuccessfully,
                       ),
                       backgroundColor: Colors.green,
                     ),
                   );
-                  // Clear the UI state
-                  setState(() {
-                    for (final claim in _claims) {
-                      claim.dispose();
+                  Future.delayed(const Duration(milliseconds: 600), () {
+                    if (context.mounted) {
+                      getIt<AppNavigator>().pop(true);
                     }
-                    _claims.clear();
-                    _newCategoryType = null;
-                    _newCategoryAmountController.clear();
-                    _newCategoryDescriptionController.clear();
-                    _newCategoryReceipt = null;
                   });
                 } else if (state.status == FinanceStatus.failure) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        state.errorMessage ?? 'Failed to submit expense',
+                        state.errorMessage ?? l10n.failedToSubmitExpense,
                       ),
                       backgroundColor: Colors.red,
                     ),
@@ -216,6 +258,10 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
               },
               child: BlocBuilder<FinanceBloc, FinanceState>(
                 builder: (context, state) {
+                  if (state.expenseTypes.isNotEmpty) {
+                    _initClaims(state.expenseTypes);
+                  }
+
                   return SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Form(
@@ -263,7 +309,7 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
                           const SizedBox(height: 40),
 
                           PrimaryButton(
-                            label: 'SUBMIT SECURE EXPENSE CLAIM',
+                            label: l10n.submitSecureExpenseClaim,
                             isLoading: state.isSubmitting,
                             enabled: !state.isSubmitting,
                             onPressed: _submit,
@@ -285,6 +331,7 @@ class _SubmitExpenseViewState extends State<_SubmitExpenseView> {
 }
 
 class _ExpenseClaim {
+  final int? id;
   final ExpenseType? type;
   final bool isCustom;
   final TextEditingController amountController;
@@ -292,6 +339,7 @@ class _ExpenseClaim {
   XFile? receipt;
 
   _ExpenseClaim({
+    this.id,
     this.type,
     this.isCustom = false,
     String? initialAmount,
@@ -326,6 +374,7 @@ class _ExpenseItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -343,7 +392,7 @@ class _ExpenseItemCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                claim.type?.name ?? 'Expense',
+                claim.type?.name ?? l10n.expense,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 15,
@@ -407,7 +456,7 @@ class _ExpenseItemCard extends StatelessWidget {
                     fontSize: 13,
                   ),
                   decoration: InputDecoration(
-                    hintText: 'e.g. Toll cash receipt',
+                    hintText: l10n.egTollReceipt,
                     hintStyle: TextStyle(
                       color: colorScheme.onSurface.withValues(alpha: 0.24),
                     ),
@@ -464,6 +513,7 @@ class _AddCustomSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
 
     return Container(
       decoration: BoxDecoration(
@@ -484,7 +534,7 @@ class _AddCustomSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'ADD OTHER / CUSTOM CATEGORY',
+                  l10n.addOtherCustomCategory,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
@@ -498,7 +548,7 @@ class _AddCustomSection extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'CATEGORY',
+            l10n.category,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
@@ -540,7 +590,7 @@ class _AddCustomSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'AMOUNT (INR)',
+                      l10n.amountInr,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -553,7 +603,7 @@ class _AddCustomSection extends StatelessWidget {
                       keyboardType: TextInputType.number,
                       style: TextStyle(color: colorScheme.onSurface),
                       decoration: InputDecoration(
-                        hintText: 'Enter amount ₹',
+                        hintText: l10n.enterAmountInr,
                         hintStyle: TextStyle(
                           color: colorScheme.onSurface.withValues(alpha: 0.24),
                         ),
@@ -574,7 +624,7 @@ class _AddCustomSection extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ADDITIONAL DESCRIPTION',
+                      l10n.additionalDescription,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
@@ -586,7 +636,7 @@ class _AddCustomSection extends StatelessWidget {
                       controller: descriptionController,
                       style: TextStyle(color: colorScheme.onSurface),
                       decoration: InputDecoration(
-                        hintText: 'e.g. Extra toll or fuel',
+                        hintText: l10n.egTollFuel,
                         hintStyle: TextStyle(
                           color: colorScheme.onSurface.withValues(alpha: 0.24),
                         ),
@@ -611,7 +661,7 @@ class _AddCustomSection extends StatelessWidget {
             child: OutlinedButton.icon(
               onPressed: onAddRow,
               icon: const Icon(Icons.add),
-              label: const Text('ADD CUSTOM CLAIM ROW'),
+              label: Text(l10n.addCustomClaimRow),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
@@ -636,6 +686,7 @@ class _ReceiptCaptureSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = context.l10n;
     final hasImage = image != null;
 
     return Container(
@@ -663,7 +714,7 @@ class _ReceiptCaptureSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'SCANNED RECEIPT CAPTURE:',
+                  l10n.scannedReceiptCapture,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10,
@@ -672,7 +723,7 @@ class _ReceiptCaptureSection extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  hasImage ? 'Receipt Added' : 'No Receipt',
+                  hasImage ? l10n.receiptAdded : l10n.noReceipt,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 10,
@@ -704,7 +755,7 @@ class _ReceiptCaptureSection extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      hasImage ? 'Retake' : 'Camera Pick',
+                      hasImage ? l10n.retake : l10n.cameraPick,
                       style: TextStyle(
                         fontSize: 12,
                         color: colorScheme.onSurface,

@@ -1,9 +1,9 @@
 # NPBS Mobile API Contract — Single Source of Truth
 
-**Specification Version:** 2.1.0  
+**Specification Version:** 2.2.0  
 **Target Environment:** Production (`http://165.22.214.182/`) / Local Sail (`http://localhost:8081/`)  
 **API Prefix:** `/api`  
-**Last Updated:** 2026-08-21  
+**Last Updated:** 2026-10-19  
 **Audience:** Flutter Mobile Engineering & Backend API Integration  
 **Backend Framework:** Laravel 13 (PHP 8.5) & PostgreSQL 16  
 
@@ -20,10 +20,17 @@
    - [4.3 POST /api/auth/logout](#43-post-apiauthlogout)
    - [4.4 GET /api/capabilities](#44-get-apicapabilities)
    - [4.5 GET /api/profile](#45-get-apiprofile)
+   - [4.5.1 PUT /api/profile](#451-put-apiprofile)
+   - [4.5.2 GET /api/profile/documents](#452-get-apiprofiledocuments)
+   - [4.5.3 POST /api/profile/documents](#453-post-apiprofiledocuments)
+   - [4.5.4 GET /api/profile/documents/{id}/file](#454-get-apiprofiledocumentsidfile)
+   - [4.5.5 DELETE /api/profile/documents/{id}](#455-delete-apiprofiledocumentsid)
    - [4.6 GET /api/assignments](#46-get-apiassignments)
    - [4.7 GET /api/expense-types](#47-get-apiexpense-types)
    - [4.8 POST /api/finance/expense](#48-post-apifinanceexpense)
+   - [4.8.1 PUT /api/finance/expense/{id}](#481-put-apifinanceexpenseid)
    - [4.9 POST /api/finance/cash](#49-post-apifinancecash)
+   - [4.9.1 PUT /api/finance/cash/{id}](#491-put-apifinancecashid)
    - [4.10 GET /api/daily-cash-reports](#410-get-apidaily-cash-reports)
    - [4.11 GET /api/ticket-issuances](#411-get-apiticket-issuances)
    - [4.12 GET /api/leaves](#412-get-apileaves)
@@ -34,10 +41,13 @@
    - [4.17 GET /api/notifications/unread-count](#417-get-apinotificationsunread-count)
    - [4.18 PATCH /api/notifications/{id}/read](#418-patch-apinotificationsidread)
    - [4.19 POST /api/notifications/mark-all-read](#419-post-apinotificationsmark-all-read)
+   - [4.20 GET /api/settings](#420-get-apisettings)
+   - [4.21 GET /maintenance-preview](#421-get-maintenance-preview)
 5. [Master Error Code Matrix](#5-master-error-code-matrix)
 6. [Summary Route Matrix](#6-summary-route-matrix)
 
 ---
+
 
 ## 1. Architectural Overview & Global Standards
 
@@ -69,13 +79,18 @@ Content-Type: application/json (or multipart/form-data for file uploads)
 
 ```
 [ Mobile App ] ─── 1. POST /api/auth/request-otp ──────────► [ Backend (Rate limited 5/min) ]
-               ◄─── 2. OTP Sent (Mock: 123456) ─────────────
-               ─── 3. POST /api/auth/verify-otp ───────────► [ Backend validates cache ]
+               ◄─── 2. 6-Digit OTP Sent (5-Day Expiry) ──────
+               ─── 3. POST /api/auth/verify-otp ───────────► [ Backend validates DB / Cache ]
                ◄─── 4. Returns Sanctum Bearer Token ────────
                ─── 5. Authenticated Requests (Bearer) ─────► [ Automatic User / Role Scopes ]
 ```
 
+> [!NOTE]
+> **Mobile Sanctum Isolation vs. Web Admin 2FA:**  
+> The web administrative portal enforces mandatory Email 2-Factor Authentication (OTP via Brevo) for Admin & Super Admin logins. However, the mobile crew endpoints (`/api/auth/request-otp` and `/api/auth/verify-otp`) are **strictly isolated** from this web policy. Drivers and conductors authenticate purely via mobile OTP, ensuring zero disruption or added friction for on-the-road crew members.
+
 ---
+
 
 ## 3. Global Response Envelopes & Error Conventions
 
@@ -158,12 +173,12 @@ Request a one-time password (OTP) for mobile number login.
 #### Under the Hood Mechanics
 1. Sanitizes `mobile_number` by stripping non-digit characters and matches by full string or last 10 digits (`LIKE %<last10>`).
 2. Checks user role: User **must** have `role: Driver` or `role: Conductor`. Admin accounts cannot use mobile OTP endpoints.
-3. Generates OTP `'123456'` (mocked for development) and stores in Redis cache for 10 minutes (`now()->addMinutes(10)`).
+3. Generates a cryptographically secure 6-digit numeric OTP and stores it in the database (`latest_otp`, `otp_expires_at = now()->addDays(5)`) and Redis cache with a **5-day expiration window**. The latest issued OTP is also prominently visible to fleet administrators in the Filament Admin tables for rapid workforce dispatch.
 
 #### Success Response (`200 OK`)
 ```json
 {
-  "message": "OTP sent successfully (mocked as 123456 for dev)."
+  "message": "OTP sent successfully."
 }
 ```
 
@@ -204,21 +219,21 @@ Verify the OTP code and obtain the personal access token.
 | Field | Type | Required / Optional | Validation Rules & Constraints |
 | :--- | :--- | :--- | :--- |
 | `mobile_number` | string | **Required** | Must match regex `/^\+?[0-9]{10,15}$/`. Same number used in `request-otp`. |
-| `otp` | string | **Required** | Exactly 6 characters (e.g. `"123456"`). |
+| `otp` | string | **Required** | Exactly 6 numeric digits (e.g. `"481920"`). Valid for 5 days. |
 
 #### Request Payload Example
 ```json
 {
   "mobile_number": "+919876543210",
-  "otp": "123456"
+  "otp": "481920"
 }
 ```
 
 #### Under the Hood Mechanics
 1. Looks up the user by `mobile_number` (10-digit fallback).
-2. Reads cached OTP from Redis (`otp_<mobile>`). If missing or mismatched $\to$ returns `401 Unauthorized`.
+2. Validates against `$user->latest_otp` where `otp_expires_at` is in the future (within 5 days), with fallback to Redis cache (`otp_<mobile>`). If missing, expired, or mismatched $\to$ returns `401 Unauthorized`.
 3. Issues a Laravel Sanctum Bearer token scoped to the user's role: `$user->createToken(..., [$roleName])`.
-4. Deletes the cached OTP and records the login event in `activity_logs`.
+4. Records the login event in `activity_logs`. The `latest_otp` remains accessible on the user model for administrative auditing.
 
 #### Success Response (`200 OK`)
 ```json
@@ -253,7 +268,7 @@ final response = await dio.post(
   '/api/auth/verify-otp',
   data: {
     'mobile_number': '+919876543210',
-    'otp': '123456',
+    'otp': '481920',
   },
   options: Options(headers: {'Accept': 'application/json'}),
 );
@@ -355,10 +370,12 @@ None.
 
 #### Under the Hood Mechanics
 1. Fetches authenticated user with eager-loaded `role`.
-2. **Security Stripping**: Runs `$user->makeHidden(['aadhaar_number', 'license_number'])` to ensure encrypted government ID numbers are never leaked to client memory.
+2. **Role-Aware Field Exposure**:
+   - For **Driver**: Exposes `license_number` (decrypted), `license_expiry_date`, `aadhaar_number` (decrypted), `emergency_contact`, `mobile_number`, and `mobile_number_2`.
+   - For **Conductor**: Exposes `aadhaar_number` (decrypted), `emergency_contact`, `mobile_number`, and `mobile_number_2`, while omitting `license_number` and `license_expiry_date`.
 3. Generates complete public storage URL for `profile_photo_url`.
 
-#### Success Response (`200 OK`)
+#### Success Response — Driver (`200 OK`)
 ```json
 {
   "user": {
@@ -366,6 +383,13 @@ None.
     "name": "Ramesh Kumar",
     "emp_id": "DRV-001",
     "mobile_number": "+919876543210",
+    "mobile_number_2": "+919876543211",
+    "license_number": "DL-HP-2020-001",
+    "license_expiry_date": "2028-06-30T00:00:00.000000Z",
+    "aadhaar_number": "123456789012",
+    "emergency_contact": "+919876543999",
+    "address": "VPO Sanjay, Distt Shimla, HP",
+    "joining_date": "2025-05-16T00:00:00.000000Z",
     "status": "active",
     "role": {
       "id": 3,
@@ -373,6 +397,217 @@ None.
     },
     "profile_photo_url": "http://165.22.214.182/storage/profile-photos/user5.jpg"
   }
+}
+```
+
+#### Success Response — Conductor (`200 OK`)
+```json
+{
+  "user": {
+    "id": 6,
+    "name": "Suresh Verma",
+    "emp_id": "CON-001",
+    "mobile_number": "+919816002001",
+    "mobile_number_2": null,
+    "aadhaar_number": "987654321098",
+    "emergency_contact": "+919816002999",
+    "address": "VPO Kangra, Distt Kangra, HP",
+    "joining_date": "2025-05-20T00:00:00.000000Z",
+    "status": "active",
+    "role": {
+      "id": 4,
+      "name": "Conductor"
+    },
+    "profile_photo_url": null
+  }
+}
+```
+
+---
+
+### 4.5.1 PUT/PATCH `/api/profile`
+
+Update editable profile fields. Drivers can update their commercial driving license number, license expiry date, and secondary mobile number. Conductors can update their secondary mobile number only.
+
+- **Authentication:** Bearer Token
+- **Allowed Roles:** Driver, Conductor
+
+#### Request Headers
+| Header | Value | Required |
+| :--- | :--- | :--- |
+| `Authorization` | `Bearer <sanctum_token>` | Yes |
+| `Accept` | `application/json` | Yes |
+| `Content-Type` | `application/json` | Yes |
+
+#### Request Parameters Table
+| Field | Type | Driver | Conductor | Validation Rules & Constraints |
+| :--- | :--- | :--- | :--- | :--- |
+| `mobile_number_2` | string | Optional | Optional | Max 20 characters (e.g. `"+919816001002"`). |
+| `license_number` | string | Optional | 🚫 Prohibited | Commercial driving license string (max 50 chars). Returns 422 if sent by Conductor. |
+| `license_expiry_date` | string | Optional | 🚫 Prohibited | Format `YYYY-MM-DD` (e.g. `"2029-12-31"`). Returns 422 if sent by Conductor. |
+| `license_document` | file (binary) | Optional | 🚫 Prohibited | Physical driving license scan (PDF, PNG, JPG, WEBP, max 10MB). Stored privately. Returns 422 if sent by Conductor. |
+| `aadhaar_document` | file (binary) | Optional | Optional | Physical Aadhaar card scan (PDF, PNG, JPG, WEBP, max 10MB). Stored privately. |
+
+> [!IMPORTANT]
+> **Read-Only System Fields:** `name`, `emp_id`, `mobile_number` (Mobile 1), `aadhaar_number`, `role_id`, and `status` are strictly immutable via this endpoint and cannot be modified by crew members.
+
+#### Driver Update Multipart Request Example
+```dart
+final formData = FormData.fromMap({
+  'license_number': 'DL-HP-2020-001-RENEWED',
+  'license_expiry_date': '2031-12-31',
+  'mobile_number_2': '+919816099999',
+  'license_document': await MultipartFile.fromFile('/path/to/dl.pdf', filename: 'dl.pdf'),
+  'aadhaar_document': await MultipartFile.fromFile('/path/to/aadhaar.jpg', filename: 'aadhaar.jpg'),
+});
+
+final response = await dio.post(
+  '/api/profile',
+  data: formData,
+  options: Options(headers: {
+    'Authorization': 'Bearer $token',
+    'Accept': 'application/json',
+  }),
+);
+```
+
+---
+
+### 4.5.2 GET `/api/profile/documents`
+
+Fetch all uploaded statutory compliance documents (e.g. Driving License, Aadhaar Card, Police Verification, Medical Certificate) for the authenticated crew member.
+
+- **Authentication:** Bearer Token
+- **Allowed Roles:** Driver, Conductor
+
+#### Request Headers
+| Header | Value | Required |
+| :--- | :--- | :--- |
+| `Authorization` | `Bearer <sanctum_token>` | Yes |
+| `Accept` | `application/json` | Yes |
+
+#### Success Response (`200 OK`)
+```json
+{
+  "documents": [
+    {
+      "id": 1,
+      "user_id": 5,
+      "document_type": "Driving License",
+      "document_number": "DL-HP-2020-001",
+      "issue_date": "2024-01-01",
+      "expiry_date": "2029-01-01",
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "mime_type": "application/pdf",
+      "file_size_bytes": 524288,
+      "file_url": "http://165.22.214.182/api/profile/documents/1/file",
+      "notes": "Commercial heavy vehicle endorsement copy",
+      "created_at": "2026-10-17T17:00:00.000000Z"
+    },
+    {
+      "id": 2,
+      "user_id": 5,
+      "document_type": "Aadhaar Card",
+      "document_number": "123456789012",
+      "issue_date": null,
+      "expiry_date": null,
+      "is_expired": false,
+      "is_expiring_soon": false,
+      "mime_type": "image/jpeg",
+      "file_size_bytes": 1048576,
+      "file_url": "http://165.22.214.182/api/profile/documents/2/file",
+      "notes": null,
+      "created_at": "2026-10-17T17:05:00.000000Z"
+    }
+  ]
+}
+```
+
+---
+
+### 4.5.3 POST `/api/profile/documents`
+
+Upload a statutory compliance document scan or PDF to private storage.
+
+- **Authentication:** Bearer Token
+- **Allowed Roles:** Driver, Conductor
+- **Content-Type:** `multipart/form-data`
+
+#### Request Parameters (Multipart Form-Data)
+| Field | Type | Required | Description |
+| :--- | :--- | :--- | :--- |
+| `document_type` | string | **Yes** | One of: `Driving License` (Driver only), `Aadhaar Card`, `PAN Card`, `Police Verification`, `Medical Fitness Certificate`, `Driver Badge / Commercial Verification`, `Training Certificate`, `Address Proof`, `Other`. |
+| `file` | file | **Yes** | PDF, PNG, JPG, JPEG, WEBP scan up to **10MB (10240 KB)**. |
+| `document_number` | string | Optional | Document identifier string (e.g. `DL-HP-2020-001` or 12-digit Aadhaar). |
+| `issue_date` | string | Optional | `YYYY-MM-DD` |
+| `expiry_date` | string | Optional | `YYYY-MM-DD` |
+| `notes` | string | Optional | Max 1000 characters remarks. |
+
+#### Flutter / Dart Dio Code Example
+```dart
+final formData = FormData.fromMap({
+  'document_type': 'Driving License',
+  'document_number': 'DL-HP-2020-001',
+  'expiry_date': '2029-01-01',
+  'file': await MultipartFile.fromFile(file.path, filename: 'license.pdf'),
+});
+
+final response = await dio.post(
+  '/api/profile/documents',
+  data: formData,
+  options: Options(headers: {'Authorization': 'Bearer $token', 'Accept': 'application/json'}),
+);
+print(response.data['document']['file_url']);
+```
+
+#### Success Response (`201 Created`)
+```json
+{
+  "message": "Document uploaded successfully.",
+  "document": {
+    "id": 1,
+    "user_id": 5,
+    "document_type": "Driving License",
+    "document_number": "DL-HP-2020-001",
+    "issue_date": null,
+    "expiry_date": "2029-01-01",
+    "is_expired": false,
+    "is_expiring_soon": false,
+    "mime_type": "application/pdf",
+    "file_size_bytes": 524288,
+    "file_url": "http://165.22.214.182/api/profile/documents/1/file",
+    "notes": null,
+    "created_at": "2026-10-17T17:00:00.000000Z"
+  }
+}
+```
+
+---
+
+### 4.5.4 GET `/api/profile/documents/{id}/file`
+
+Securely stream / download a private document file.
+
+- **Authentication:** Bearer Token
+- **Authorization Guard:** Must be the document owner (`user_id = user.id`) OR an administrator (`role = Admin | Super Admin`). Returns `403 Forbidden` otherwise.
+
+#### Success Response (`200 OK`)
+Binary file stream with appropriate `Content-Type: application/pdf`, `image/jpeg`, or `image/png` headers and `Cache-Control: private`.
+
+---
+
+### 4.5.5 DELETE `/api/profile/documents/{id}`
+
+Delete an uploaded document record and permanently remove its file from private disk storage.
+
+- **Authentication:** Bearer Token
+- **Authorization Guard:** Must be the document owner OR an administrator.
+
+#### Success Response (`200 OK`)
+```json
+{
+  "message": "Document deleted successfully."
 }
 ```
 
@@ -394,7 +629,8 @@ Fetch assigned trips and route schedules for the authenticated crew member.
 #### Request Parameters (Query String — All Optional)
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `scope` | `all` \| `upcoming` \| `past` | `all` | Fast scope toggle. `all` = no date filter (default). `upcoming` = `date >= today`. `past` = `date < today`. |
+| `scope` | `all` \| `upcoming` \| `past` | `all` | Fast scope toggle. `all` = no date filter (default). `upcoming` = `date >= today`. `past` = `date < today`. (When `past`, automatically loads finance relations). |
+| `with_finance` | `boolean` (`1` / `true`) | `false` | Force eager-loading of `cash_collection` and `expenses` relations regardless of scope. |
 | `date` | `YYYY-MM-DD` | — | Specific day filter. Overrides `scope`. |
 | `start_date` | `YYYY-MM-DD` | — | Range start (requires `end_date`). Overrides `scope`. |
 | `end_date` | `YYYY-MM-DD` | — | Range end (requires `start_date`). Overrides `scope`. |
@@ -402,7 +638,7 @@ Fetch assigned trips and route schedules for the authenticated crew member.
 | `page` | `int` | — | Enable pagination. When provided, response includes `meta` object. |
 | `per_page` | `int` | `20` | Items per page (max 50). Only effective when `page` is provided. |
 
-> **Behavior Change:** Calling `GET /api/assignments` with zero query parameters now returns **all** assignments (historical and upcoming) by default. To fetch only future assignments, explicitly pass `scope=upcoming`.
+> **Behavior Change:** Calling `GET /api/assignments` with zero query parameters now returns **all** assignments (historical and upcoming) by default. To fetch only future assignments, explicitly pass `scope=upcoming`. When `scope=past` is requested (or `with_finance=1`), `cash_collection` and `expenses` are loaded directly on each assignment record.
 
 #### Under the Hood Mechanics
 1. Reads authenticated user role `$user->role->name`.
@@ -411,11 +647,12 @@ Fetch assigned trips and route schedules for the authenticated crew member.
    - If `role == 'Driver'`: Filters `where('driver_id', $user->id)->orWhere('co_driver_id', $user->id)`.
    - If `role == 'Conductor'`: Filters `where('conductor_id', $user->id)`.
    - If `role == 'Helper'`: Filters `where('helper_id', $user->id)`.
-4. **Eager Loading**: Joins `route.stops`, `route.fares`, and `bus` records.
-5. **Ordering**: Chronologically ordered by trip date (`orderBy('date', 'asc')`).
-6. **Pagination**: Only when `page` query param is provided. Returns `meta` object alongside `assignments`.
+4. **Eager Loading**: Joins `schedule.scheduleStops`, `route.stops`, `route.fares`, `bus`, and conditionally `cashCollection.cashDenominations` + `expenses.expenseType` when `scope=past` or `with_finance=1`.
+5. **Multi-Trip Support**: Dispatches are constrained by schedule-scoped PostgreSQL partial unique indexes (`unique_active_vehicle_schedule_assignment` and `unique_active_driver_schedule_assignment`), enabling multi-trip assignments on the same calendar day for crew and vehicles without false double-booking rejections.
+6. **Ordering**: Chronologically ordered by trip date (`orderBy('date', 'asc')`).
+7. **Pagination**: Only when `page` query param is provided. Returns `meta` object alongside `assignments`.
 
-#### Success Response (`200 OK`)
+#### Success Response (`200 OK` — `scope=past` or with finance records)
 ```json
 {
   "assignments": [
@@ -423,40 +660,85 @@ Fetch assigned trips and route schedules for the authenticated crew member.
       "id": 12,
       "bus": {
         "id": 3,
-        "registration_number": "HP-01-A-1234"
+        "registration_number": "RJ-14-PA-1234"
+      },
+      "schedule": {
+        "id": 10,
+        "name": "Morning Express",
+        "departure_time": "06:00",
+        "arrival_time": "11:30"
       },
       "route": {
         "id": 2,
-        "name": "Pathankot to Mandi",
+        "name": "Delhi to Jaipur",
         "route_fares": [
           {
             "id": 1,
-            "from_stop_id": 10,
-            "to_stop_id": 14,
-            "fare_paise": 15000
+            "from_stop": "Delhi ISBT",
+            "to_stop": "Jaipur Sindhi Camp",
+            "fare_paise": 45000,
+            "fare_inr": 450.00
           }
         ],
         "stops": [
           {
-            "id": 10,
-            "stop_name": "Pathankot",
-            "sequence_order": 1,
-            "distance_from_start": 0
+            "id": 101,
+            "stop_name": "Delhi ISBT",
+            "stop_order": 1,
+            "direction": "outbound",
+            "day": 1,
+            "arrival_time": "06:00",
+            "departure_time": "06:15"
           },
           {
-            "id": 14,
-            "stop_name": "Mandi",
-            "sequence_order": 2,
-            "distance_from_start": 280
+            "id": 102,
+            "stop_name": "Jaipur Sindhi Camp",
+            "stop_order": 2,
+            "direction": "outbound",
+            "day": 1,
+            "arrival_time": "11:30",
+            "departure_time": "11:45"
           }
         ]
       },
-      "assignment_date": "2026-08-21",
-      "status": "scheduled"
+      "assignment_date": "2026-10-19",
+      "status": "completed",
+      "has_cash_submitted": true,
+      "cash_collection": {
+        "id": 18,
+        "amount_paise": 425000,
+        "amount_inr": 4250.00,
+        "status": "pending",
+        "denomination_mismatch": false,
+        "denominations": [
+          { "denomination": 500, "count": 8 },
+          { "denomination": 100, "count": 2 },
+          { "denomination": 50, "count": 1 }
+        ],
+        "notes": "Evening shift cash deposit",
+        "created_at": "2026-10-19T18:00:00.000000Z",
+        "updated_at": "2026-10-19T18:00:00.000000Z"
+      },
+      "has_expenses_submitted": true,
+      "expenses": [
+        {
+          "id": 45,
+          "expense_type_id": 1,
+          "expense_type": "Diesel / Fuel",
+          "amount_paise": 45000,
+          "amount_inr": 450.00,
+          "description": "Diesel refill at HP pump",
+          "receipt_url": "http://165.22.214.182/storage/expenses/receipt_45.jpg",
+          "status": "pending",
+          "created_at": "2026-10-19T10:30:00.000000Z",
+          "updated_at": "2026-10-19T10:30:00.000000Z"
+        }
+      ]
     }
   ]
 }
 ```
+
 
 #### Paginated Response (`200 OK` — when `page` is provided)
 ```json
@@ -637,6 +919,50 @@ final response = await dio.post(
 
 ---
 
+### 4.8.1 PUT `/api/finance/expense/{id}`
+
+Update a previously submitted trip expense (only allowed while status is `pending`).
+
+- **Authentication:** Bearer Token
+- **Allowed Roles:** Driver, Conductor (must be assigned to the trip)
+- **Content-Type:** `application/json` (no receipt) OR `multipart/form-data` with `_method=PUT` (when uploading a replacement receipt)
+
+#### Request Parameters Table
+| Field | Type | Required / Optional | Validation Rules & Constraints |
+| :--- | :--- | :--- | :--- |
+| `expense_type_id` | integer | **Required** | Must exist in `expense_types` table (`exists:expense_types,id`). |
+| `amount` | numeric | **Required** | Decimal INR value $\ge 0$ (e.g. `550.00`). Converted to integer paise. |
+| `description` | string | Optional | Notes / updated description text. |
+| `receipt` | file | Optional | Replacement receipt image (`jpg, jpeg, png`, max 5 MB). Replaces previous file. |
+
+#### Under the Hood Mechanics
+1. Verifies crew member is assigned to the trip (`assignment->driver_id === user.id` or `assignment->conductor_id === user.id`).
+2. **Audit Guard**: Validates that `expense->status === 'pending'`. If already `approved` or `rejected`, returns `422 Unprocessable Content` (`"Cannot edit expense that has already been approved or rejected."`).
+3. If new `receipt` file is provided, removes old file from storage and saves new image.
+4. Executes update within database transaction using pessimistic lock (`lockForUpdate()`).
+
+#### Success Response (`200 OK`)
+```json
+{
+  "message": "Expense updated successfully.",
+  "expense": {
+    "id": 45,
+    "assignment_id": 12,
+    "expense_type_id": 2,
+    "expense_type": "Toll Tax",
+    "amount_paise": 55000,
+    "amount_inr": 550,
+    "description": "Revised toll fee",
+    "receipt_url": "http://165.22.214.182/storage/expenses/new_receipt_45.jpg",
+    "status": "pending",
+    "created_at": "2026-08-21T10:30:00.000000Z",
+    "updated_at": "2026-08-21T11:15:00.000000Z"
+  }
+}
+```
+
+---
+
 ### 4.9 POST `/api/finance/cash`
 
 Submit collected ticket cash with physical denomination breakdown.
@@ -705,6 +1031,53 @@ Submit collected ticket cash with physical denomination breakdown.
 | `404` | Assignment ID does not exist | `{"success": false, "message": "Assignment not found."}` |
 | `422` | Missing `assignment_id` or `amount` | `{"message": "The amount field is required.", "errors": {"amount": ["The amount field is required."]}}` |
 | `422` | Malformed denomination object | `{"message": "The denominations.0.count field is required.", "errors": {"denominations.0.count": ["..."]}}` |
+
+---
+
+### 4.9.1 PUT `/api/finance/cash/{id}`
+
+Update a previously submitted trip cash collection and denomination breakdown (only allowed while status is `pending` or `discrepancy`).
+
+- **Authentication:** Bearer Token
+- **Allowed Roles:** **Conductor Only** (`role:Conductor` middleware)
+- **Content-Type:** `application/json`
+
+#### Request Parameters Table
+| Field | Type | Required / Optional | Validation Rules & Constraints |
+| :--- | :--- | :--- | :--- |
+| `amount` | numeric | **Required** | Total updated cash collected in decimal INR $\ge 0$. Stored in paise. |
+| `denominations` | array of objects | Optional | Updated physical note quantities. |
+| `denominations.*.denomination` | integer | Required if array present | Note denomination (`500, 200, 100, 50, 20, 10, 5, 2, 1`). |
+| `denominations.*.count` | integer | Required if array present | Quantity of notes (integer $\ge 1$). |
+| `notes` | string | Optional | Supervisor or conductor explanation notes. |
+
+#### Under the Hood Mechanics
+1. Verifies that the authenticated conductor is the owner of the cash collection (`cashCollection->conductor_id === user.id`).
+2. **Audit Guard**: Validates that `cashCollection->status` is `pending` or `discrepancy`. If already `verified`, returns `422 Unprocessable Content` (`"Cannot edit cash collection that has already been verified or locked."`).
+3. Re-calculates total against denomination sum; automatically updates `denomination_mismatch` flag.
+4. Executes update within database transaction using pessimistic lock (`lockForUpdate()`), updating the `cash_collections` record and rebuilding associated `cash_denominations`.
+
+#### Success Response (`200 OK`)
+```json
+{
+  "message": "Cash collection updated successfully.",
+  "cash_collection": {
+    "id": 18,
+    "assignment_id": 12,
+    "conductor_id": 7,
+    "amount_paise": 450000,
+    "amount_inr": 4500,
+    "status": "pending",
+    "denomination_mismatch": false,
+    "denominations": [
+      { "denomination": 500, "count": 9 }
+    ],
+    "notes": "Corrected bundle count",
+    "created_at": "2026-08-21T18:00:00.000000Z",
+    "updated_at": "2026-08-21T18:45:00.000000Z"
+  }
+}
+```
 
 ---
 
@@ -1187,6 +1560,72 @@ Executes `MobileNotification::where('user_id', $user->id)->whereNull('read_at')-
 
 ---
 
+### 4.20 GET `/api/settings`
+
+Retrieve system settings and dynamic white-label branding including company name and physical address for mobile display.
+
+- **Authentication:** Bearer Token (`auth:sanctum`)
+- **Allowed Roles:** Driver, Conductor, Admin, Super Admin
+
+#### Request Headers
+| Header | Value | Required |
+| :--- | :--- | :--- |
+| `Authorization` | `Bearer <sanctum_token>` | Yes |
+| `Accept` | `application/json` | Yes |
+
+#### Under the Hood Mechanics
+1. Reads `SiteSetting::first()`. If no record exists, defaults company name to `config('app.name')`.
+2. Strips HTML tags and normalizes multi-line breaks for `plain_address` while preserving raw HTML in `address`.
+3. Attaches `ETag` and `Cache-Control: private, max-age=300, must-revalidate` headers.
+
+#### Success Response (`200 OK`)
+```json
+{
+  "settings": {
+    "company_name": "Northern Passengers Bus Service",
+    "address": "<p>Near New ISBT, Kangra Road<br>Dharamshala, Himachal Pradesh - 176215</p>",
+    "plain_address": "Near New ISBT, Kangra Road\nDharamshala, Himachal Pradesh - 176215",
+    "currency": "INR",
+    "currency_symbol": "₹",
+    "timezone": "Asia/Kolkata",
+    "updated_at": "2026-08-12T12:34:50.000000Z"
+  }
+}
+```
+
+#### Flutter / Dart Dio Code Example
+```dart
+Future<SiteSettings> fetchSettings() async {
+  final response = await dio.get('/api/settings');
+  final data = response.data['settings'] ?? response.data;
+  return SiteSettings.fromJson(data);
+}
+```
+
+---
+
+### 4.21 GET `/maintenance-preview`
+
+Preview the branded high-tech 3D Bus Service maintenance down page and inspect maintenance mode payload behavior.
+
+- **Authentication:** Public / Unauthenticated
+- **Allowed Roles:** Anyone / Monitoring Agents / Web Browsers
+- **HTTP Status Returned:** `503 Service Unavailable`
+
+#### Under the Hood Mechanics
+1. When the platform is placed in maintenance mode (`php artisan down`), all incoming requests receive an HTTP 503 response.
+2. Web browsers requesting HTML receive the customized high-tech 3D Bus Service highway pitstop page (`resources/views/errors/503.blade.php`), displaying the reassuring operator dedication and AI fleet engine tuning messaging.
+3. API requests sending `Accept: application/json` receive a clean 503 JSON envelope:
+   ```json
+   {
+     "message": "Service Unavailable",
+     "retry_after": null
+   }
+   ```
+4. Mobile clients (Flutter CPMA) encountering HTTP 503 should display an empathetic "Fleet Pitstop Underway" retry modal without logging the crew member out or clearing tokens.
+
+---
+
 ## 5. Master Error Code Matrix
 
 | Status Code | Description | Standard Cause | Mitigation on Mobile App |
@@ -1197,6 +1636,7 @@ Executes `MobileNotification::where('user_id', $user->id)->whereNull('read_at')-
 | `422 Unprocessable` | Form Validation or Business Rule Failure | Missing fields, non-numeric amount, notice $< 10$ days, duration $> 6$ days | Show inline form errors or snackbar with `response.data['message']` |
 | `429 Too Many Requests`| Rate Limiting | More than 5 OTP requests in 60s | Display countdown timer before retrying OTP |
 | `500 Server Error` | Server Exception | Unexpected database or backend crash | Display generic retry dialog and notify backend team |
+| `503 Service Unavailable` | Fleet Highway Pitstop / Maintenance | Scheduled database baseline or AI engine warmup | Display "Fleet Pitstop Underway" retry dialog; do not clear auth token |
 
 ---
 
@@ -1207,12 +1647,20 @@ Executes `MobileNotification::where('user_id', $user->id)->whereNull('read_at')-
 | `POST` | `/api/auth/request-otp` | Driver, Conductor | `application/json` | `{"mobile_number": "..."}` |
 | `POST` | `/api/auth/verify-otp` | Driver, Conductor | `application/json` | `{"mobile_number": "...", "otp": "..."}` |
 | `POST` | `/api/auth/logout` | Driver, Conductor | None | None |
+| `GET` | `/api/settings` | Driver, Conductor, Admin | None | Dynamic company name & address branding |
 | `GET` | `/api/capabilities` | Driver, Conductor | None | None |
-| `GET` | `/api/profile` | Driver, Conductor | None | None |
-| `GET` | `/api/assignments` | Driver, Conductor | None | Default returns all trips (`scope=all`). Optional query: `scope`, `date`, `start_date`, `end_date`, `status`, `page`, `per_page` |
+| `GET` | `/api/profile` | Driver, Conductor | None | Returns profile details and active `documents[]` list |
+| `PUT` | `/api/profile` | Driver, Conductor | `json` or `multipart` | Driver: `license_number`, `license_expiry_date`, `mobile_number_2`, optional `license_document`, `aadhaar_document`. Conductor: `mobile_number_2`, optional `aadhaar_document`. |
+| `GET` | `/api/profile/documents` | Driver, Conductor | None | List statutory uploaded documents with status and `file_url` |
+| `POST` | `/api/profile/documents` | Driver, Conductor | `multipart/form-data` | `document_type`, `file` (max 10MB), `document_number`, `issue_date`, `expiry_date`, `notes` |
+| `GET` | `/api/profile/documents/{id}/file` | Driver, Conductor, Admin | None | Stream / download private document file (Owner or Admin only) |
+| `DELETE`| `/api/profile/documents/{id}` | Driver, Conductor, Admin | None | Delete document record and purge file from disk (Owner or Admin only) |
+| `GET` | `/api/assignments` | Driver, Conductor | None | Default returns all trips (`scope=all`). Returns `schedule` node (`id`, `name`, `departure_time`, `arrival_time`) and synthesized stop timings (`arrival_time`, `departure_time`). Optional query: `scope`, `date`, `start_date`, `end_date`, `status`, `page`, `per_page` |
 | `GET` | `/api/expense-types` | Driver, Conductor | None | None |
 | `POST` | `/api/finance/expense` | Driver, Conductor | `json` or `multipart` | `assignment_id`, `expense_type_id`, `amount`, `receipt` |
+| `PUT` | `/api/finance/expense/{id}` | Driver, Conductor | `json` or `multipart` | `expense_type_id`, `amount`, `description`, `receipt` (pending only) |
 | `POST` | `/api/finance/cash` | **Conductor Only** | `application/json` | `assignment_id`, `amount`, `denominations[]` |
+| `PUT` | `/api/finance/cash/{id}` | **Conductor Only** | `application/json` | `amount`, `denominations[]`, `notes` (pending/discrepancy only) |
 | `GET` | `/api/daily-cash-reports` | Driver, Conductor | None | None |
 | `GET` | `/api/ticket-issuances` | **Conductor Only** | None | Optional query: `assignment_id` |
 | `GET` | `/api/leaves` | Driver, Conductor | None | None (Auto scoped to user) |
@@ -1223,3 +1671,5 @@ Executes `MobileNotification::where('user_id', $user->id)->whereNull('read_at')-
 | `GET` | `/api/notifications/unread-count` | Driver, Conductor | None | Returns `{"unread_count": N}` |
 | `PATCH` | `/api/notifications/{id}/read` | Driver, Conductor | None | URL parameter: `id` |
 | `POST` | `/api/notifications/mark-all-read` | Driver, Conductor | None | Marks all as read |
+| `GET` | `/maintenance-preview` | Public / Monitoring | None | Previews custom 503 maintenance page with HTTP 503 Service Unavailable |
+

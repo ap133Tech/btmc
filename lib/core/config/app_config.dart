@@ -32,4 +32,17 @@ class AppConfig {
   ///   `--dart-define=BASIC_AUTH_PASSWORD=your_secret`
   /// and this flips to true automatically — no code change required.
   static bool get basicAuthEnabled => basicAuthPassword.isNotEmpty;
+
+  // --- License & Expiration Settings ---------------------------------------
+  /// Set this to [false] after receiving full payment to disable the license check.
+  static const bool enableLicenseCheck = true;
+
+  /// Target date after which the app will be blocked (21 October 2026).
+  static final DateTime licenseExpiryDate = DateTime(2026, 11, 25);
+
+  /// Returns true if license check is enabled AND current date is after expiry date.
+  static bool get isLicenseExpired {
+    if (!enableLicenseCheck) return false;
+    return DateTime.now().isAfter(licenseExpiryDate);
+  }
 }

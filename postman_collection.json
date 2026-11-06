@@ -1,0 +1,1179 @@
+{
+    "variable": [
+        {
+            "id": "baseUrl",
+            "key": "baseUrl",
+            "type": "string",
+            "name": "string",
+            "value": "http:\/\/localhost:8081"
+        }
+    ],
+    "info": {
+        "name": "Transport Management System API Documentation",
+        "_postman_id": "c6a37585-1be4-4846-8f36-d5fadfc665fc",
+        "description": "",
+        "schema": "https:\/\/schema.getpostman.com\/json\/collection\/v2.1.0\/collection.json"
+    },
+    "item": [
+        {
+            "name": "Endpoints",
+            "description": "",
+            "item": [
+                {
+                    "name": "Preview Maintenance Page",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "maintenance-preview",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/maintenance-preview"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text\/html,application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Preview the custom 503 Maintenance Down page featuring the 3D Bus Service highway pitstop visual and fleet messaging."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/health",
+
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/health",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/health"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 200,
+                            "body": "{\"status\":\"healthy\",\"timestamp\":\"2026-09-16T09:23:01+00:00\",\"app_environment\":\"local\",\"php_version\":\"8.5.6\",\"laravel_version\":\"13.19.0\",\"checks\":{\"database\":{\"status\":\"up\"},\"redis\":{\"status\":\"up\"},\"storage\":{\"status\":\"up\"}}}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "Request Login OTP",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/auth\/request-otp",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/auth\/request-otp"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"mobile_number\":\"9876543210\"}"
+                        },
+                        "description": "Requests a 6-digit login OTP for Driver or Conductor mobile authentication. The generated OTP expires in 5 days."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Verify Login OTP",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/auth\/verify-otp",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/auth\/verify-otp"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"mobile_number\":\"9876543210\",\"otp\":\"481920\"}"
+                        },
+                        "description": "Verifies the 6-digit login OTP and returns a Sanctum access token."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST api\/auth\/logout",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/auth\/logout",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/auth\/logout"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/capabilities",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/capabilities",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/capabilities"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "List Assignments",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/assignments",
+                            "query": [
+                                {
+                                    "key": "scope",
+                                    "value": "all",
+                                    "description": "Scope filter: `all` (default), `past`, or `upcoming`.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "date",
+                                    "value": "2026-08-21",
+                                    "description": "Specific date filter (YYYY-MM-DD). Overrides scope.",
+                                    "disabled": false
+                                },
+                                {
+                                    "key": "start_date",
+                                    "value": "",
+                                    "description": "Range start (YYYY-MM-DD). Requires end_date. Overrides scope.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "end_date",
+                                    "value": "",
+                                    "description": "Range end (YYYY-MM-DD). Requires start_date. Overrides scope.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "",
+                                    "description": "Filter by status: `scheduled`, `in_progress`, `completed`, `cancelled`.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "page",
+                                    "value": "",
+                                    "description": "Page number for pagination. When provided, response includes `meta` object.",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "per_page",
+                                    "value": "",
+                                    "description": "Items per page (default 20, max 50). Only effective with `page`.",
+                                    "disabled": true
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/assignments?scope=all&date=2026-08-21&start_date=&end_date=&status=&page=&per_page="
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Fetch assigned trips and route schedules for the authenticated crew member.\nDefault behavior (no params) returns all assignments."
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": "401 Unauthenticated"
+                        },
+                        {
+                            "header": [
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                }
+                            ],
+                            "code": 200,
+                            "body": "{\n  \"assignments\": [\n    {\n      \"id\": 12,\n      \"bus\": {\n        \"id\": 3,\n        \"registration_number\": \"RJ-14-PA-1234\"\n      },\n      \"schedule\": {\n        \"id\": 10,\n        \"name\": \"Morning Express\",\n        \"departure_time\": \"06:00\",\n        \"arrival_time\": \"11:30\"\n      },\n      \"route\": {\n        \"id\": 2,\n        \"name\": \"Delhi to Jaipur\",\n        \"route_fares\": [\n          {\n            \"id\": 1,\n            \"from_stop\": \"Delhi ISBT\",\n            \"to_stop\": \"Jaipur Sindhi Camp\",\n            \"fare_paise\": 45000,\n            \"fare_inr\": 450.0\n          }\n        ],\n        \"stops\": [\n          {\n            \"id\": 101,\n            \"stop_name\": \"Delhi ISBT\",\n            \"stop_order\": 1,\n            \"direction\": \"outbound\",\n            \"day\": 1,\n            \"arrival_time\": \"06:00\",\n            \"departure_time\": \"06:15\"\n          },\n          {\n            \"id\": 102,\n            \"stop_name\": \"Jaipur Sindhi Camp\",\n            \"stop_order\": 2,\n            \"direction\": \"outbound\",\n            \"day\": 1,\n            \"arrival_time\": \"11:30\",\n            \"departure_time\": \"11:45\"\n          }\n        ]\n      },\n      \"assignment_date\": \"2026-10-19\",\n      \"status\": \"scheduled\",\n      \"has_cash_submitted\": false,\n      \"has_expenses_submitted\": false\n    }\n  ]\n}",
+                            "name": "200 Success with Schedule Node"
+                        }
+                    ]
+                },
+
+                {
+                    "name": "Submit Trip Expense",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/finance\/expense",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/finance\/expense"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"assignment_id\":1,\"expense_type_id\":1,\"amount\":\"500\",\"description\":\"Toll tax at plaza A\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Trip Expense",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/finance\/expense\/:expense_id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/finance\/expense\/:expense_id",
+                            "variable": [
+                                {
+                                    "id": "expense_id",
+                                    "key": "expense_id",
+                                    "value": 1,
+                                    "description": "The ID of the expense."
+                                },
+                                {
+                                    "id": "expense",
+                                    "key": "expense",
+                                    "value": 1,
+                                    "description": "The ID of the expense."
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"expense_type_id\":1,\"amount\":\"600\",\"description\":\"Revised toll tax\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/expense-types",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/expense-types",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/expense-types"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "GET api\/leaves",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/leaves",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/leaves"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "Submit Leave Application",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/leaves",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/leaves"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "multipart\/form-data"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "start_date",
+                                    "value": "2026-09-01",
+                                    "type": "text",
+                                    "description": "Start date of the leave (YYYY-MM-DD)."
+                                },
+                                {
+                                    "key": "end_date",
+                                    "value": "2026-09-03",
+                                    "type": "text",
+                                    "description": "End date of the leave (YYYY-MM-DD)."
+                                },
+                                {
+                                    "key": "reason",
+                                    "value": "Family function",
+                                    "type": "text",
+                                    "description": "Reason for leave."
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "Attending a wedding in hometown.",
+                                    "type": "text",
+                                    "description": "Optional detailed description."
+                                },
+                                {
+                                    "key": "is_emergency",
+                                    "value": "",
+                                    "type": "text",
+                                    "description": "Is this an emergency leave?"
+                                },
+                                {
+                                    "key": "documents[]",
+                                    "src": [],
+                                    "type": "file"
+                                }
+                            ]
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register Device Token",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/device-tokens",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/device-tokens"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"fcm_token\":\"eKXz_...\",\"platform\":\"android\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "DELETE api\/device-tokens",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/device-tokens",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/device-tokens"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Submit Cash Collection",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/finance\/cash",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/finance\/cash"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"assignment_id\":1,\"amount\":\"15000\",\"denominations\":[{\"denomination\":500,\"count\":30}]}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Cash Collection",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/finance\/cash\/:cashCollection_id",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/finance\/cash\/:cashCollection_id",
+                            "variable": [
+                                {
+                                    "id": "cashCollection_id",
+                                    "key": "cashCollection_id",
+                                    "value": 1,
+                                    "description": "The ID of the cashCollection."
+                                },
+                                {
+                                    "id": "cashCollection",
+                                    "key": "cashCollection",
+                                    "value": 1,
+                                    "description": "The ID of the cash collection."
+                                }
+                            ]
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"amount\":\"16000\",\"denominations\":[{\"denomination\":500,\"count\":32}],\"notes\":\"Corrected cash count\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET api\/daily-cash-reports",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/daily-cash-reports",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/daily-cash-reports"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Notifications",
+            "description": "\nAPIs for managing driver\/conductor mobile push notification inbox and unread badge counters.",
+            "item": [
+                {
+                    "name": "List Notifications",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/notifications",
+                            "query": [
+                                {
+                                    "key": "page",
+                                    "value": "1",
+                                    "description": "Page number for pagination (defaults to 1, 20 items per page).",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/notifications?page=1"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Fetch paginated notification inbox along with total unread count for the authenticated crew member."
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Unread Notification Count",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/notifications\/unread-count",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/notifications\/unread-count"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Lightweight endpoint for polling unread notification badge counter."
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "Mark Notification as Read",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/notifications\/:id\/read",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/notifications\/:id\/read",
+                            "variable": [
+                                {
+                                    "id": "id",
+                                    "key": "id",
+                                    "value": 3,
+                                    "description": "The ID of the notification."
+                                }
+                            ]
+                        },
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Mark a single notification item as read by its primary key ID."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Mark All Notifications as Read",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/notifications\/mark-all-read",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/notifications\/mark-all-read"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Mark all unread notification items for the authenticated user as read in bulk."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Profile",
+            "description": "",
+            "item": [
+                {
+                    "name": "Fetch Authenticated Profile\n\nRetrieve profile details for the authenticated crew member. Drivers receive driving license details; Conductors receive standard workforce profile.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                },
+                {
+                    "name": "Update Profile Details\n\nUpdate editable profile fields. Drivers can update `license_number`, `license_expiry_date`, and `mobile_number_2`. Conductors can update `mobile_number_2` only.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile"
+                        },
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"mobile_number_2\":\"+919816002002\",\"license_number\":\"DL-70 20203714522\",\"license_expiry_date\":\"2028-12-31\"}"
+                        },
+                        "description": ""
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Workforce Documents",
+            "description": "APIs for crew members to upload, view, stream, and manage statutory physical documents (Driving License, Aadhaar, etc.).",
+            "item": [
+                {
+                    "name": "List Authenticated Staff Documents",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile\/documents",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile\/documents"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Retrieve all uploaded statutory and compliance documents (e.g. License, Aadhaar) for the authenticated crew member."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Upload Staff Document",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile\/documents",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile\/documents"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "document_type",
+                                    "value": "Driving License",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "document_number",
+                                    "value": "DL-HP-2026-9999",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "issue_date",
+                                    "value": "2024-01-01",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "expiry_date",
+                                    "value": "2029-01-01",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": ""
+                                },
+                                {
+                                    "key": "notes",
+                                    "value": "Commercial heavy vehicle endorsement copy",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "description": "Upload a physical document scan (PDF, PNG, JPG, WEBP up to 10MB) such as Driving License, Aadhaar Card, or Police Verification."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Download \/ Stream Document File",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile\/documents\/1\/file",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile\/documents\/1\/file"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "*\/*"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Securely download or view the private document file. Accessible only by the owning crew member or an administrator."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Delete Staff Document",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/profile\/documents\/1",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/profile\/documents\/1"
+                        },
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Remove an uploaded document and its physical storage file."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Settings",
+            "description": "",
+            "item": [
+                {
+                    "name": "Fetch Site Settings\n\nRetrieve dynamic company branding, including company name, physical address, and regional configuration.",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/settings",
+                            "query": [],
+                            "raw": "{{baseUrl}}\/api\/settings"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": ""
+                    },
+                    "response": [
+                        {
+                            "header": [],
+                            "code": 200,
+                            "body": "{\n  \"settings\": {\n    \"company_name\": \"Northern Passengers Bus Service\",\n    \"address\": \"<p>Near New ISBT, Kangra Road<br>Dharamshala, HP - 176215<\/p>\",\n    \"plain_address\": \"Near New ISBT, Kangra Road\\nDharamshala, HP - 176215\",\n    \"currency\": \"INR\",\n    \"currency_symbol\": \"\u20b9\",\n    \"timezone\": \"Asia\/Kolkata\",\n    \"updated_at\": \"2026-08-12T12:34:50.000000Z\"\n  }\n}",
+                            "name": ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Ticket Issuances",
+            "description": "\nAPIs for conductor physical ticket book issuances.",
+            "item": [
+                {
+                    "name": "List Ticket Book Issuances",
+                    "request": {
+                        "url": {
+                            "host": "{{baseUrl}}",
+                            "path": "api\/ticket-issuances",
+                            "query": [
+                                {
+                                    "key": "assignment_id",
+                                    "value": "12",
+                                    "description": "Optional trip assignment ID to scope issuances active on the trip date.",
+                                    "disabled": false
+                                }
+                            ],
+                            "raw": "{{baseUrl}}\/api\/ticket-issuances?assignment_id=12"
+                        },
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application\/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application\/json"
+                            }
+                        ],
+                        "body": null,
+                        "description": "Fetch physical ticket books issued to the authenticated conductor."
+                    },
+                    "response": [
+                        {
+                            "header": [
+                                {
+                                    "key": "cache-control",
+                                    "value": "no-cache, private"
+                                },
+                                {
+                                    "key": "content-type",
+                                    "value": "application\/json"
+                                },
+                                {
+                                    "key": "access-control-allow-origin",
+                                    "value": "*"
+                                }
+                            ],
+                            "code": 401,
+                            "body": "{\"success\":false,\"message\":\"Unauthenticated.\",\"errors\":null}",
+                            "name": ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "key",
+                "type": "string"
+            }
+        ]
+    }
+}

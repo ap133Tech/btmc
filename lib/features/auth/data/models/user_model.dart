@@ -27,7 +27,6 @@ class UserModel extends User {
     );
   }
 
-  @override
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,

@@ -1,7 +1,7 @@
-// lib/features/duty/domain/entities/assignment.dart
-
 import 'package:equatable/equatable.dart';
 
+import '../../../finance/domain/entities/cash_collection.dart';
+import '../../../finance/domain/entities/expense.dart';
 import 'bus.dart';
 import 'bus_route.dart';
 
@@ -46,6 +46,10 @@ class Assignment extends Equatable {
     required this.route,
     this.driverName,
     this.conductorName,
+    this.hasCashSubmitted = false,
+    this.cashCollection,
+    this.hasExpensesSubmitted = false,
+    this.expenses = const [],
   });
 
   final int id;
@@ -55,10 +59,25 @@ class Assignment extends Equatable {
   final BusRoute route;
   final String? driverName;
   final String? conductorName;
+  final bool hasCashSubmitted;
+  final CashCollection? cashCollection;
+  final bool hasExpensesSubmitted;
+  final List<Expense> expenses;
 
   bool get isActive => status == DutyStatus.active;
 
   @override
-  List<Object?> get props =>
-      [id, date, status, bus, route, driverName, conductorName];
+  List<Object?> get props => [
+    id,
+    date,
+    status,
+    bus,
+    route,
+    driverName,
+    conductorName,
+    hasCashSubmitted,
+    cashCollection,
+    hasExpensesSubmitted,
+    expenses,
+  ];
 }

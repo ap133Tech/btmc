@@ -3,31 +3,35 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/domain/denomination.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../shared/widgets/brand_header.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../duty/domain/entities/assignment.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../bloc/finance_bloc.dart';
 
 class SubmitCashScreen extends StatelessWidget {
-  const SubmitCashScreen({super.key, this.assignmentId});
+  const SubmitCashScreen({super.key, this.assignmentId, this.assignment});
 
   final int? assignmentId;
+  final Assignment? assignment;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isConductor = context.select<AuthBloc, bool>(
       (bloc) => bloc.state.isConductor,
     );
 
     if (!isConductor) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: EmptyStateView(
             icon: Icons.lock_outline,
-            message: 'Access Denied',
-            description: 'Only conductors can access the Cash Box.',
+            message: l10n.accessDenied,
+            description: l10n.onlyConductorsAccessCashBox,
           ),
         ),
       );
@@ -40,15 +44,19 @@ class SubmitCashScreen extends StatelessWidget {
           create: (_) => getIt<ProfileBloc>()..add(const ProfileRequested()),
         ),
       ],
-      child: _SubmitCashView(assignmentId: assignmentId),
+      child: _SubmitCashView(
+        assignmentId: assignment?.id ?? assignmentId,
+        assignment: assignment,
+      ),
     );
   }
 }
 
 class _SubmitCashView extends StatefulWidget {
-  const _SubmitCashView({this.assignmentId});
+  const _SubmitCashView({this.assignmentId, this.assignment});
 
   final int? assignmentId;
+  final Assignment? assignment;
 
   @override
   State<_SubmitCashView> createState() => _SubmitCashViewState();
@@ -69,6 +77,19 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
     super.initState();
     for (final c in _controllers.values) {
       c.addListener(_recalculate);
+    }
+    _prefillFromCashCollection();
+  }
+
+  void _prefillFromCashCollection() {
+    final cash = widget.assignment?.cashCollection;
+    if (cash != null && cash.denominations.isNotEmpty) {
+      for (final denom in cash.denominations) {
+        if (_controllers.containsKey(denom.denomination)) {
+          _controllers[denom.denomination]!.text = denom.count.toString();
+        }
+      }
+      _recalculate();
     }
   }
 
@@ -104,23 +125,36 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
     if (!_formKey.currentState!.validate()) return;
     if (_total <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter at least one denomination')),
+        SnackBar(content: Text(context.l10n.enterAtLeastOneDenomination)),
       );
       return;
     }
-    context.read<FinanceBloc>().add(
-      CashSubmitted(
-        assignmentId: widget.assignmentId ?? 0,
-        amount: _total,
-        denominations: _collectDenominations(),
-      ),
-    );
+
+    final cashId = widget.assignment?.cashCollection?.id;
+    if (cashId != null) {
+      context.read<FinanceBloc>().add(
+        CashUpdated(
+          id: cashId,
+          amount: _total,
+          denominations: _collectDenominations(),
+        ),
+      );
+    } else {
+      context.read<FinanceBloc>().add(
+        CashSubmitted(
+          assignmentId: widget.assignment?.id ?? widget.assignmentId ?? 0,
+          amount: _total,
+          denominations: _collectDenominations(),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     final textPrimary = isDark ? Colors.white : theme.colorScheme.onSurface;
 
@@ -129,10 +163,10 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           BrandHeader(
-            title: 'Cash Box',
-            subtitle: 'Record daily cash deposit',
+            title: l10n.cashBox,
+            subtitle: l10n.recordDailyCashDeposit,
             showBack: true,
-            onBack: () => getIt<AppNavigator>().pop(),
+            onBack: () => getIt<AppNavigator>().pop(true),
           ),
           Expanded(
             child: BlocConsumer<FinanceBloc, FinanceState>(
@@ -140,16 +174,20 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
                 if (state.status == FinanceStatus.success) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(state.successMessage ?? 'Submitted'),
+                      content: Text(state.successMessage ?? l10n.submitted),
                     ),
                   );
-                  for (final c in _controllers.values) {
-                    c.clear();
-                  }
+                  Future.delayed(const Duration(milliseconds: 600), () {
+                    if (context.mounted) {
+                      getIt<AppNavigator>().pop(true);
+                    }
+                  });
                 } else if (state.status == FinanceStatus.failure) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(state.errorMessage ?? 'Submission failed'),
+                      content: Text(
+                        state.errorMessage ?? l10n.submissionFailed,
+                      ),
                     ),
                   );
                 }
@@ -161,7 +199,7 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       Text(
-                        'Cash Collections',
+                        l10n.cashCollections,
                         style: TextStyle(
                           color: textPrimary,
                           fontSize: 24,
@@ -169,9 +207,9 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      _buildLoggingCard(theme, isDark),
+                      _buildLoggingCard(context, theme, isDark),
                       const SizedBox(height: 16),
-                      _buildTotalCard(theme, isDark),
+                      _buildTotalCard(context, theme, isDark),
                       if (state.status == FinanceStatus.failure &&
                           state.errorMessage != null) ...[
                         const SizedBox(height: 24),
@@ -207,7 +245,7 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
                         ),
                       ],
                       const SizedBox(height: 24),
-                      _buildSubmitButton(state.isSubmitting),
+                      _buildSubmitButton(context, state.isSubmitting),
                     ],
                   ),
                 );
@@ -219,7 +257,9 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
     );
   }
 
-  Widget _buildLoggingCard(ThemeData theme, bool isDark) {
+  Widget _buildLoggingCard(BuildContext context, ThemeData theme, bool isDark) {
+    final l10n = context.l10n;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -248,20 +288,20 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'DENOMINATION LOGGING',
-                    style: TextStyle(
+                    l10n.denominationLogging,
+                    style: const TextStyle(
                       color: Colors.grey,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
-                    'SYSTEM',
-                    style: TextStyle(
+                    l10n.systemLabel,
+                    style: const TextStyle(
                       color: Colors.grey,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -357,7 +397,9 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
     );
   }
 
-  Widget _buildTotalCard(ThemeData theme, bool isDark) {
+  Widget _buildTotalCard(BuildContext context, ThemeData theme, bool isDark) {
+    final l10n = context.l10n;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -372,9 +414,9 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'GRAND TOTAL SUM:',
-            style: TextStyle(
+          Text(
+            l10n.grandTotalSum,
+            style: const TextStyle(
               color: Colors.grey,
               fontWeight: FontWeight.bold,
               fontSize: 14,
@@ -393,7 +435,9 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
     );
   }
 
-  Widget _buildSubmitButton(bool isLoading) {
+  Widget _buildSubmitButton(BuildContext context, bool isLoading) {
+    final l10n = context.l10n;
+
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
@@ -415,14 +459,17 @@ class _SubmitCashViewState extends State<_SubmitCashView> {
                   color: Colors.white,
                 ),
               )
-            : const Row(
+            : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.attach_money, size: 20),
-                  SizedBox(width: 8),
+                  const Icon(Icons.attach_money, size: 20),
+                  const SizedBox(width: 8),
                   Text(
-                    'RECORD DEPOSIT ENTRY',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    l10n.recordDepositEntry,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
                   ),
                 ],
               ),

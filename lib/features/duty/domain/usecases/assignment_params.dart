@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 class AssignmentParams extends Equatable {
   const AssignmentParams({
     this.scope = 'all',
+    this.withFinance,
     this.date,
     this.startDate,
     this.endDate,
@@ -12,6 +13,7 @@ class AssignmentParams extends Equatable {
   });
 
   final String scope;
+  final bool? withFinance;
   final String? date;
   final String? startDate;
   final String? endDate;
@@ -22,6 +24,7 @@ class AssignmentParams extends Equatable {
   Map<String, dynamic> toJson() {
     return {
       'scope': scope,
+      if (withFinance != null) 'with_finance': withFinance! ? 1 : 0,
       if (date != null) 'date': date,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
@@ -34,6 +37,7 @@ class AssignmentParams extends Equatable {
   @override
   List<Object?> get props => [
     scope,
+    withFinance,
     date,
     startDate,
     endDate,

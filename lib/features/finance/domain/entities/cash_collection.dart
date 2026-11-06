@@ -1,5 +1,3 @@
-// lib/features/finance/domain/entities/cash_collection.dart
-
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/domain/denomination.dart';
@@ -13,30 +11,40 @@ class CashCollection extends Equatable {
     this.conductorId,
     this.denominations = const [],
     this.denominationMismatch = false,
+    this.status,
+    this.notes,
+    this.updatedAt,
   });
 
   final int id;
   final int assignmentId;
 
-  /// Amount in rupees (the API returns paise; the model divides by 100).
+  /// Amount in rupees (e.g. ₹4250.00).
   final double amount;
   final String createdAt;
   final int? conductorId;
 
-  /// Note-denomination breakdown (v1.2.0: array of {denomination, count}).
+  /// Note-denomination breakdown (array of {denomination, count}).
   final List<Denomination> denominations;
 
-  /// True if sum(denomination × count) doesn't match [amount] (v1.2.0).
+  /// True if sum(denomination × count) doesn't match [amount].
   final bool denominationMismatch;
+
+  final String? status;
+  final String? notes;
+  final String? updatedAt;
 
   @override
   List<Object?> get props => [
-        id,
-        assignmentId,
-        amount,
-        createdAt,
-        conductorId,
-        denominations,
-        denominationMismatch,
-      ];
+    id,
+    assignmentId,
+    amount,
+    createdAt,
+    conductorId,
+    denominations,
+    denominationMismatch,
+    status,
+    notes,
+    updatedAt,
+  ];
 }

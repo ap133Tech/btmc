@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -62,7 +63,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   SnackBar(
                     behavior: SnackBarBehavior.floating,
                     backgroundColor: Colors.red.shade600,
-                    content: Text(state.errorMessage ?? 'Login failed'),
+                    content: Text(
+                      state.errorMessage ?? context.l10n.loginFailed,
+                    ),
                   ),
                 );
               }
@@ -117,8 +120,7 @@ class _Brand extends StatelessWidget {
           height: 88,
           width: 88,
           decoration: BoxDecoration(
-            gradient: AppColors.accentGradient,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(22),
             boxShadow: [
               BoxShadow(
                 color: AppColors.accent.withValues(alpha: 0.35),
@@ -127,15 +129,17 @@ class _Brand extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(
-            Icons.directions_bus_rounded,
-            color: Colors.white,
-            size: 44,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Image.asset(
+              'assets/images/playstore-icon.png',
+              fit: BoxFit.cover,
+            ),
           ),
         ),
         const SizedBox(height: 20),
         const Text(
-          'BTMS',
+          'NPBS',
           style: TextStyle(
             color: Colors.white,
             fontSize: 30,
@@ -145,7 +149,7 @@ class _Brand extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Bus Transport Management System',
+          'New Prem Bus Service',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.7),
             fontSize: 14,
@@ -173,6 +177,7 @@ class _LoginCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final l10n = context.l10n;
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -191,7 +196,7 @@ class _LoginCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Welcome back',
+            l10n.welcomeBack,
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -200,7 +205,7 @@ class _LoginCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Enter your mobile number to receive an OTP',
+            l10n.enterMobile,
             style: TextStyle(
               color: isDark
                   ? Colors.white.withValues(alpha: 0.7)
@@ -223,7 +228,7 @@ class _LoginCard extends StatelessWidget {
             ),
             decoration: InputDecoration(
               counterText: '',
-              labelText: 'Mobile Number',
+              labelText: l10n.mobileNumber,
               hintText: '9876543210',
               filled: true,
               fillColor: isDark
@@ -258,7 +263,7 @@ class _LoginCard extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           PrimaryButton(
-            label: 'Send OTP',
+            label: l10n.sendOtp,
             icon: Icons.arrow_forward_rounded,
             enabled: isValid && !isLoading,
             isLoading: isLoading,
@@ -275,6 +280,8 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -285,7 +292,7 @@ class _Footer extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Text(
-          'Only registered Drivers & Conductors can log in',
+          l10n.onlyRegisteredLogin,
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.6),
             fontSize: 12,

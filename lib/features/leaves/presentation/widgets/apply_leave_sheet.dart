@@ -1,9 +1,8 @@
-// lib/features/leaves/presentation/widgets/apply_leave_sheet.dart
-
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../bloc/leaves_bloc.dart';
 
 /// Opens the apply-leave form as a modal bottom sheet, reusing the caller's
@@ -115,9 +114,9 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
     if (_startDate == null || _endDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select start and end dates')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.selectStartEndDates)));
       return;
     }
     context.read<LeavesBloc>().add(
@@ -137,20 +136,22 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
   @override
   Widget build(BuildContext context) {
     final viewInsets = MediaQuery.of(context).viewInsets.bottom;
-
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return BlocListener<LeavesBloc, LeavesState>(
       listenWhen: (p, c) => p.status != c.status,
       listener: (context, state) {
         if (state.status == LeavesStatus.submitted) {
           Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Leave application submitted')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.leaveSubmitted)));
         } else if (state.status == LeavesStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.errorMessage ?? 'Submission failed')),
+            SnackBar(
+              content: Text(state.errorMessage ?? l10n.submissionFailed),
+            ),
           );
         }
       },
@@ -164,7 +165,7 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Apply for Leave',
+                  l10n.applyForLeave,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -175,7 +176,7 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                   children: [
                     Expanded(
                       child: _DateField(
-                        label: 'Start date',
+                        label: l10n.startDate,
                         value: _startDate == null ? null : _fmt(_startDate!),
                         onTap: _pickStart,
                       ),
@@ -183,7 +184,7 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: _DateField(
-                        label: 'End date',
+                        label: l10n.endDate,
                         value: _endDate == null ? null : _fmt(_endDate!),
                         onTap: _pickEnd,
                       ),
@@ -194,8 +195,8 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                 TextFormField(
                   controller: _reasonController,
                   decoration: InputDecoration(
-                    labelText: 'Reason for leave',
-                    hintText: 'e.g. Medical, Family Function',
+                    labelText: l10n.reasonForLeave,
+                    hintText: l10n.egMedicalFamily,
                     filled: true,
                     fillColor: theme.colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.3),
@@ -209,7 +210,7 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                     ),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Reason is required'
+                      ? l10n.reasonIsRequired
                       : null,
                 ),
                 const SizedBox(height: 16),
@@ -217,8 +218,8 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                   controller: _descriptionController,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: 'Description (optional)',
-                    hintText: 'Provide more details if needed...',
+                    labelText: l10n.descriptionOptional,
+                    hintText: l10n.provideMoreDetails,
                     filled: true,
                     fillColor: theme.colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.3),
@@ -236,8 +237,8 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Emergency leave'),
-                  subtitle: const Text('Skips the 10-day advance notice rule'),
+                  title: Text(l10n.emergencyLeave),
+                  subtitle: Text(l10n.emergencyLeaveSubtitle),
                   value: _isEmergency,
                   onChanged: (v) => setState(() => _isEmergency = v),
                 ),
@@ -304,7 +305,7 @@ class _ApplyLeaveFormState extends State<_ApplyLeaveForm> {
                                   strokeWidth: 2.5,
                                 ),
                               )
-                            : const Text('Submit Application'),
+                            : Text(l10n.submitApplication),
                       ),
                     );
                   },
@@ -331,13 +332,15 @@ class _AttachmentsField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OutlinedButton.icon(
           onPressed: onPick,
           icon: const Icon(Icons.attach_file, size: 18),
-          label: const Text('Attach documents (optional)'),
+          label: Text(l10n.attachDocuments),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
           ),
@@ -360,7 +363,7 @@ class _AttachmentsField extends StatelessWidget {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, size: 18),
-                    tooltip: 'Remove',
+                    tooltip: l10n.remove,
                     onPressed: () => onRemove(f),
                   ),
                 ],
@@ -387,6 +390,8 @@ class _DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -423,7 +428,7 @@ class _DateField extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    value ?? 'Select',
+                    value ?? l10n.select,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: value == null
                           ? theme.hintColor

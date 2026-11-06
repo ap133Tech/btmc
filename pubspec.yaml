@@ -30,6 +30,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   cupertino_icons: ^1.0.5
   dio: ^5.4.0
   flutter_secure_storage: ^10.3.1
@@ -51,6 +53,9 @@ dependencies:
   multiple_result: ^5.3.0
 
   material_ui: any
+  url_launcher: ^6.3.3
+  open_filex: ^4.7.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

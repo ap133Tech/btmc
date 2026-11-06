@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/navigation/app_navigator.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_header.dart';
@@ -13,11 +14,19 @@ class NotificationsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<NotificationsBloc>(
-      create: (_) =>
-          getIt<NotificationsBloc>()..add(const NotificationsRequested()),
-      child: const _NotificationsView(),
-    );
+    try {
+      final existing = context.read<NotificationsBloc>();
+      return BlocProvider.value(
+        value: existing..add(const NotificationsRequested()),
+        child: const _NotificationsView(),
+      );
+    } catch (_) {
+      return BlocProvider<NotificationsBloc>(
+        create: (_) =>
+            getIt<NotificationsBloc>()..add(const NotificationsRequested()),
+        child: const _NotificationsView(),
+      );
+    }
   }
 }
 
@@ -26,12 +35,14 @@ class _NotificationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       body: Column(
         children: [
           BrandHeader(
-            title: 'Notifications',
-            subtitle: 'Updates & alerts',
+            title: l10n.notifications,
+            subtitle: l10n.updatesAndAlerts,
             showBack: true,
             onBack: () => getIt<AppNavigator>().pop(),
             actions: [
@@ -51,7 +62,9 @@ class _NotificationsView extends StatelessWidget {
               listener: (context, state) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(state.errorMessage ?? 'Something went wrong'),
+                    content: Text(
+                      state.errorMessage ?? l10n.somethingWentWrong,
+                    ),
                   ),
                 );
               },
@@ -60,10 +73,10 @@ class _NotificationsView extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state.notifications.isEmpty) {
-                  return const EmptyStateView(
+                  return EmptyStateView(
                     icon: Icons.notifications_off_outlined,
-                    message: 'No notifications',
-                    description: 'You are all caught up.',
+                    message: l10n.noNotifications,
+                    description: l10n.youAreAllCaughtUp,
                   );
                 }
                 return RefreshIndicator(
