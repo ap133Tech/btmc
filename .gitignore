@@ -45,3 +45,12 @@ app.*.map.json
 /android/app/release
 # Widget Preview related
 .widget_preview/
+
+# Secret Keys & License Tooling
+tool/secret_key*
+*.license_token
+.env
+.env.local
+.env.secret
+
+
