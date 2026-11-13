@@ -4,18 +4,12 @@ import 'dart:io';
 import '../lib/core/config/license_verifier.dart';
 
 /// Command line tool for generating signed license tokens for CPMA.
-///
-/// Usage:
-///   `dart run tool/generate_license.dart YYYY-MM-DD`
-/// Example:
-///   `dart run tool/generate_license.dart 2026-11-25`
+
 void main(List<String> args) {
   if (args.isEmpty) {
     print('----------------------------------------------------');
     print('  CPMA Offline License Token Generator');
-    print('----------------------------------------------------');
-    print('Usage: dart run tool/generate_license.dart <YYYY-MM-DD>');
-    print('Example: dart run tool/generate_license.dart 2026-11-25\n');
+
     exit(1);
   }
 
